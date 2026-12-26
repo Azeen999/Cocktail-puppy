@@ -1,6 +1,6 @@
 # 情绪、时令与风味路由矩阵（Mood & Seasonal Flavor Matrix）
 
-> 本文件是 `cocktail-puppy` 推酒的第一检索入口。先按“今日时间线索”或“客人情绪状态”锁定风味方向与候选酒款，再前往 [classic_recipes.md](./classic_recipes.md) 读取具体配方与风味细节。
+> 本文件是 `cocktail-puppy` 推酒的第一检索入口。先按“今日时间线索”或“客人情绪状态”锁定风味方向、护栏与阶梯，再通过 [search_cocktails.py](../scripts/search_cocktails.py) 查询 `data/cocktails.db` 获取具体配方、五维坐标与风味细节。
 
 ---
 
@@ -76,3 +76,75 @@
   * `Old Fashioned`、`Whiskey Sour`、`Daiquiri`、`Gimlet`、`Tom Collins`、`Bee's Knees`、`Gold Rush`、`Margarita`、`Tommy's Margarita`、`Sidecar`、`Negroni`、`Aperol Spritz`、`Americano`、`Espresso Martini`、`White Russian`、`Amaretto Sour`、`Bitter Citrus Tonic Spritz`
 * **专业酒吧点单向（需多种小众利口酒/苦精/雪莉酒/碎冰设备）**：
   * `Last Word`（绿查特+黑樱桃酒）、`Paper Plane`（Aperol+Nonino）、`Naked and Famous`（梅斯卡尔+黄查特）、`Aviation`（紫罗兰利口酒）、`Sazerac`（Peychaud's+苦艾酒）、`Vieux Carré`、`Zombie`、`Mai Tai`、`Brandy Crusta`、`Sherry Cobbler`、`Bamboo`
+
+---
+
+## 四、避雷排斥与生理/佐餐护栏（Anti-Preference & Guardrails）
+
+> 推酒精准的核心往往不是“猜中喜欢什么”，而是**绝不推中客人讨厌或当下身体不适合的酒**。出杯前必须过一遍这两张表。
+
+### 4.1 常见忌口与雷区一票否决表（对应 `data/cocktails.db` 中的 `avoid_tags` 与 `--exclude`）
+
+| 客人说的话 / 隐含忌口 | 必须硬性排除的避雷标签 | 优先转向的安全替换方向 |
+| :--- | :--- | :--- |
+| **讨厌苦味 / 怕中药味 / 讨厌陈皮苦瓜感** | `#强药草苦`（以及 `苦 ≥ 3/5` 的酒款） | 转向 `苦 ≤ 1/5` 的柑橘清爽或果香蜂蜜线（如 `Bee's Knees`、`Whiskey Sour`、`Hugo Spritz`、`Mojito`、`Daiquiri`） |
+| **不要太甜 / 怕甜腻发齁** | `#偏甜`（以及 `甜 ≥ 4/5` 的酒款） | 转向 `甜 ≤ 2/5` 的干爽酸口或高球线（如 `Whisky Highball`、`Gin & Tonic`、`Hemingway Daiquiri`、`Gimlet`、`Bamboo`、`Dry Martini`） |
+| **不敢喝生蛋清 / 怕蛋腥味** | `#含生蛋清`（或明确说明**去掉蛋清版**做法） | `Whiskey Sour` / `Amaretto Sour` 直接出无蛋清版；`Clover Club` 可换 `Cosmopolitan` 或 `Aviation` |
+| **乳糖不耐 / 不爱奶味厚重** | `#含乳制品`（若连椰奶也忌口，同步排除 `#含椰浆`） | 避开 `White Russian`、`Irish Coffee`、`Piña Colada` |
+| **晚上怕睡不着 / 对咖啡因敏感** | `#含咖啡因` | 避开 `Espresso Martini`、`Irish Coffee`、`White Russian`、`Espresso Tonic`；做 `Bitter Citrus Tonic Spritz` 时提醒改用无咖啡因红茶/路易波士茶 |
+| **讨厌烟熏味 / 怕消毒水泥煤味** | `#强烟熏` | 避开 `Penicillin`、`Mezcal Negroni`、`Naked and Famous`；用 `Gold Rush` 替代 `Penicillin`，用原版 `Negroni` 替代 `Mezcal Negroni` |
+| **怕酒精辣喉咙 / 酒量很浅** | `#高烈度`（`烈 ≥ 4/5`） | 锁定 `烈 ≤ 2/5`（如 `Aperol Spritz`、`Hugo Spritz`、`Bellini`、`Sangria`、`Mulled Wine`、`Sherry Cobbler`、`Whisky Highball`） |
+| **胃胀气 / 不爱喝带气饮料** | `#高气泡` | 把长饮平移至无气短饮或热饮（如 `Mojito` → `Daiquiri`；`Gin & Tonic` → `Gimlet`；`Americano` → `Bamboo` 或 `Hot Toddy`） |
+| **讨厌肉桂、八角、茴香等香料味** | `#强茴香香料`、`#暖香料肉桂八角` | 避开 `Sazerac`、`Zombie`；冬季暖饮避开八角肉桂重的 `Mulled Wine`，改推清爽暖胃的 `Hot Toddy`（去肉桂，纯威士忌+蜂蜜+柠檬）或 `Hot Honey Ginger Lemon` |
+| **坚果/杏仁过敏** | `#含坚果/杏仁` | 严禁推 `Amaretto Sour`、`Mai Tai`、`Saturn`（杏仁糖浆 Orgeat），并慎选带樱桃核成分的 `Maraschino` 系酒款 |
+| **怕辣 / 不能吃生姜辣椒** | `#含辛辣` | 避开 `Moscow Mule`、`Dark 'n Stormy`、`Penicillin`、`El Diablo`、`Bloody Mary`、`Virgin Mary`、`Hot Honey Ginger Lemon` |
+
+### 4.2 生理时段与佐餐护栏
+
+| 当下生理 / 佐餐场景 | 选酒硬规则 | 优先推荐酒款（含 Mocktail） |
+| :--- | :--- | :--- |
+| **深夜时段（约 21:30 以后）** | 除非主动要提神，否则**默认拦截 `#含咖啡因`**；若次日要上班，优先控制酒精度不过冲 | `Old Fashioned`、`Gold Rush`、`Hot Toddy`、`Bamboo`；无酒精选 `Hot Honey Ginger Lemon` / `Spiced Apple Cider` |
+| **空腹 / 还没吃晚饭** | **拦截 `#高烈度`（烈 ≥ 4/5）纯饮短饮**，避免刺激胃黏膜；优先低度开胃款，顺带轻提醒先垫点东西 | `Aperol Spritz`、`Hugo Spritz`、`Sherry Cobbler`、`Sangria`、`Mulled Wine`；无酒精选 `Virgin Mary` / `Spiced Apple Cider` |
+| **刚吃/正吃火锅、烧烤、川湘重辣重油** | 急需高清爽度（`清爽 ≥ 4/5`）与气泡/柑橘解腻；**严禁推 `#含乳制品` 与 `#偏甜` 粘腻款** | `Whisky Highball`、`Gin & Tonic`、`Paloma`、`Tom Collins`、`Americano`；无酒精选 `Virgin Mojito` / `Cucumber Basil Fizz` |
+| **日料、海鲜、刺身、清淡轻食** | 保持风味纤细洁净，**避开 `#强烟熏`、`#强药草苦`、`#含辛辣`** 盖住鲜味 | `Whisky Highball`、`Gin & Tonic`、`Bamboo`、`Hugo Spritz`、`Dry Martini`；无酒精选 `Cucumber Basil Fizz` |
+| **牛排、烤肉、硬质芝士、咸坚果** | 可承接单宁、木桶焦糖与微苦结构 | `Old Fashioned`、`Manhattan`、`Boulevardier`、`Negroni`、`Mulled Wine`；无酒精选 `Bitter Citrus Tonic Spritz` |
+| **甜品、蛋糕、巧克力、下午茶** | 用高酸度切甜，或用咖啡/核果风味呼应，避免“甜上加甜发腻” | `Espresso Martini`、`Irish Coffee`、`Whiskey Sour`、`Bellini`、`Amaretto Sour`；无酒精选 `Espresso Tonic` |
+
+---
+
+## 五、风味进阶阶梯与多轮微调路由（Flavor Ladder & Calibration）
+
+> 当客人提到“我平时爱喝 X，今天想换个不一样的”或“你刚推的这杯方向对，但我想再苦一点/淡一点/干爽一点”时，**顺着阶梯精准平移 1–2 格**，避免跨度过大踩雷。
+
+### 5.1 七条核心风味迁移阶梯（从入门轻盈 → 高阶浓郁）
+
+1. **苦甜草本阶梯（由轻花香到浓烈烟熏苦）**
+   `Hugo Spritz`（0苦·花香低度） → `Aperol Spritz`（微苦橙甜气泡） → `Campari Spritz` / `Americano`（中苦气泡低度） → `Negroni`（经典苦甜高烈） → `Boulevardier`（波本暖苦圆润） → `Mezcal Negroni`（烟熏野性苦）
+   *无酒精对应起点*：`Bitter Citrus Tonic Spritz`
+2. **清爽柑橘气泡 → 干爽纯酸阶梯（由淡长饮到锋利短饮）**
+   `Tom Collins`（柠檬水感） → `Gin & Tonic`（植物微苦气泡） → `Mojito`（薄荷青柠气泡） → `Paloma`（西柚微苦盐感气泡） → `Daiquiri`（无气泡纯粹酸甜） → `Gimlet`（锋利干爽金酒青柠） → `Hemingway Daiquiri`（无糖西柚硬朗干爽）
+   *无酒精对应*：`Virgin Mojito` ↔ `Cucumber Basil Fizz`
+3. **威士忌入门 → 老饕深水区阶梯**
+   `Whisky Highball`（清爽气泡极低门槛） → `Whiskey Sour` / `Gold Rush`（酸甜/蜂蜜包裹） → `Hot Toddy`（温热顺滑） → `Penicillin`（蜂蜜姜暖+泥煤烟熏） → `Old Fashioned`（纯烈酒焦糖微苦） → `Manhattan`（黑麦草本丝滑） → `Vieux Carré` / `Sazerac`（复杂/茴香老派极烈）
+4. **酸甜果香 → 高阶复合结构阶梯**
+   `Bellini` / `Sangria`（低度鲜果） → `Bee's Knees` / `Clover Club`（蜂蜜/莓果泡沫） → `Amaretto Sour`（烤杏仁酸甜） → `Cosmopolitan` / `Sidecar`（柑橘利口酒骨架） → `Paper Plane`（苦甜酸四等分平衡） → `Last Word` / `Naked and Famous`（草药/烟熏四等分高阶）
+5. **辛辣姜香阶梯（从清爽到浓厚暖冲击）**
+   `Moscow Mule`（清爽伏特加青柠姜辣） → `El Diablo`（龙舌兰+黑加仑果甜姜辣） → `Dark 'n Stormy`（黑朗姆黑糖深沉姜暴） → `Penicillin`（生姜+蜂蜜+烟熏威士忌）
+   *无酒精对应*：`Shirley Temple` → `Hot Honey Ginger Lemon`
+6. **热带果味阶梯（从奶甜逃离到硬核 Tiki）**
+   `Piña Colada`（椰奶菠萝甜品感） → `Pornstar Martini`（百香果香草起泡） → `Saturn`（金酒百香果杏仁） → `Jungle Bird`（菠萝+金巴利苦甜反差） → `Mai Tai`（双朗姆杏仁严肃 Tiki） → `Zombie`（极烈三朗姆香料炸弹）
+7. **咖啡 / 奶香 / 冬日暖身阶梯**
+   * **咖啡线**：`Espresso Tonic`（0%清爽气泡） → `White Russian`（冰奶油甜品微醺） → `Irish Coffee`（热奶油威士忌） → `Espresso Martini`（浓烈醇苦高酒感）
+   * **冬日暖身线**：`Spiced Apple Cider`（0%热苹果香料） → `Hot Honey Ginger Lemon`（0%热姜柠） → `Mulled Wine`（低中度热红酒果香） → `Hot Toddy`（中度威士忌蜂蜜热饮） → `Irish Coffee`（热咖啡威士忌）
+
+### 5.2 单维度快速微调表（客人反馈 → 下一杯精准切法）
+
+| 客人对当前/上次酒款的反馈 | 五维坐标调整方向 | 典型精准切换示例 |
+| :--- | :--- | :--- |
+| **“有点太甜了 / 想更干爽利落”** | `甜` 降 1–2 档，`酸` 或 `苦` 升 1 档 | `Aperol Spritz` → `Campari Spritz`；`Mojito` → `Daiquiri` → `Hemingway Daiquiri`；`Whiskey Sour` → `Old Fashioned` |
+| **“太苦了 / 药草味有点冲”** | `苦` 降至 `≤ 1/5`，保留同类果香或酒体 | `Negroni` → `Aperol Spritz` 或 `Paper Plane`；`Campari Spritz` → `Hugo Spritz`；`Jungle Bird` → `Saturn` |
+| **“太烈了 / 酒精味有点呛”** | `烈` 降 1–2 档，增加气泡或果酸稀释 | `Old Fashioned` → `Whisky Highball` / `Gold Rush`；`Negroni` → `Americano`；`Dry Martini` → `Gin & Tonic` / `Bamboo` |
+| **“太淡了像喝水 / 想更有酒感”** | `烈` 升 1–2 档，去掉苏打水转短饮 | `Gin & Tonic` → `Gimlet` / `Dry Martini`；`Americano` → `Negroni`；`Whisky Highball` → `Old Fashioned` |
+| **“不想喝带气的 / 喝气泡胃胀”** | 去掉 `#高气泡`，同风味平移为短饮或热饮 | `Mojito` → `Daiquiri`；`Gin & Tonic` → `Gimlet`；`Whisky Highball` → `Gold Rush`；`Aperol Spritz` → `Bee's Knees` |
+| **“太冰了伤胃 / 今天想喝热乎的”** | 同风味转入冬日暖身阶梯 | `Whiskey Sour` / `Gold Rush` → `Hot Toddy`；`Sangria` → `Mulled Wine`；`Espresso Martini` → `Irish Coffee`；`Virgin Mojito` → `Hot Honey Ginger Lemon` |
+
