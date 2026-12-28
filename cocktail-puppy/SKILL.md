@@ -35,9 +35,16 @@ description: >-
 
 ---
 
-## 2. 知识库与本地 SQLite 检索引擎路由
+## 2. 知识库与本地 SQLite 检索引擎路由（1,605 款·品控分级）
 
-**硬性原则：禁止凭空编造鸡尾酒名称、经典配方或虚假典故。** 所有酒款推荐、五维坐标与配方细节，必须通过内置 SQLite 酒库（`data/cocktails.db`）和零依赖检索脚本 [search_cocktails.py](./scripts/search_cocktails.py) 核实（可无缝支撑 65 → 5,000+ 款毫秒级筛选）；仅当当前运行环境具备可靠外部检索且本地库确实未收录时，才允许经权威来源核验后补充。
+**硬性原则：禁止凭空编造鸡尾酒名称、经典配方或虚假典故。** 所有酒款推荐、五维坐标、品控诊断与配方细节，必须通过内置 SQLite 酒库（`data/cocktails.db`，覆盖三批共 **1,605 款**真实酒款）和零依赖检索脚本 [search_cocktails.py](./scripts/search_cocktails.py) 核实。
+
+### 2.1 四档品控分级（S / A / B / C）与使用红线
+每款酒均经 *Cocktail Codex* 结构理论与 *Liquid Intelligence* 平衡规则评估：
+* **`S 级`（典范/大师名店级）**：经典与世界大赛/50 佳名店验证名作，日常优先推荐；
+* **`A 级`（结构平衡耐喝级）**：核心-平衡-调味完整、无结构硬伤，日常可放心推荐；
+* **`B 级`（小众/偏科特色级）**：风味偏极甜/极烈/冷门利口酒，仅在对上明确偏好或客人清理冷门库存（`--have`）时推荐，并提前打预防针；
+* **`C 级`（猎奇/争议/派对整活向）**：如奶油撞鲜柑橘、多酒乱炖、纯甜腻分层 Shot 等——**日常推酒默认屏蔽**（`search_cocktails.py` 默认 `--min-quality A`）；只有当客人主动点名问某款 C 级酒或明确求猎奇整活时才通过 `--name` / `--include-all` 调出，且必须**如实坦白它的风险诊断（为什么怪/易翻车）**，再顺手给一款更好喝的 S/A 级同风味替代。
 
 | 遇到什么场景 | 使用哪份文档 / 工具 | 目的 |
 | :--- | :--- | :--- |
@@ -49,19 +56,26 @@ description: >-
 
 ### 常用本地检索命令（直接在终端运行，自动定位同目录 `data/cocktails.db`）
 ```bash
-# 1. 按情绪/季节 + 避雷护栏精准筛酒（如：深夜吃完火锅、不带气、怕苦怕甜）
+# 1. 按情绪/季节 + 避雷护栏精准筛酒（默认开启同血统折叠 + S/A 品控护栏，屏蔽 C 级踩雷酒）
 python <skill_dir>/scripts/search_cocktails.py --late-night --exclude 高气泡,强药草苦,偏甜 --crisp-min 3 --limit 5
 
-# 2. 按具体酒名查完整配方、五维坐标与画面感
-python <skill_dir>/scripts/search_cocktails.py --name "热红酒"
+# 2. 按具体酒名查完整配方、五维坐标与品控诊断（哪怕是 C 级争议酒也能查出坦诚评价）
+python <skill_dir>/scripts/search_cocktails.py --name "B52"
 
-# 3. 安全拦截：只查无酒精 Mocktail（如：冬日暖饮）
+# 3. 客人说“喝腻了常规款，想来点名店/大赛改编变体”时，按血统家族展开全系变体与改动点
+python <skill_dir>/scripts/search_cocktails.py --family negroni --format brief --limit 15
+
+# 4. 按世界大赛、名店招牌、Codex 结构模板或地区风味定向筛酒
+python <skill_dir>/scripts/search_cocktails.py --source-tier competition,bar_signature --region 日本 --limit 5
+python <skill_dir>/scripts/search_cocktails.py --template "Sidecar" --min-quality A --limit 5
+
+# 5. 安全拦截：只查核验通过的无酒精 Mocktail（共 52 款）
 python <skill_dir>/scripts/search_cocktails.py --mocktail --warm --limit 5
 
-# 4. 客人说“我家里有这些酒，能调些什么”时，按库存命中数排序反查
+# 6. 客人说“我家里有这些酒，能调些什么”时，按库存命中数反查（自动放宽至 S/A/B 级覆盖冷门酒）
 python <skill_dir>/scripts/search_cocktails.py --have 威士忌,柠檬,蜂蜜 --limit 5
 
-# 5. 统计当前酒库总数量与分类分布
+# 7. 统计当前酒库总数量、S/A/B/C 品控分布、批次与避雷标签分布
 python <skill_dir>/scripts/search_cocktails.py --stats
 ```
 
@@ -88,11 +102,12 @@ python <skill_dir>/scripts/search_cocktails.py --stats
   先 1 句接住当下情绪，再用**一句轻松自然的话最多问 1–2 个二选一**，严禁发多选题清单：
   > 示例：“今天是想来杯冰爽解渴、喝完一口松气儿的，还是想选一杯偏浓烈、能慢慢抿着发呆的？口味上有没有特别排斥的，比如怕苦、怕太甜或者不爱带气？”
 
-### Step 2.5：多轮微调与风味阶梯校准（当客人基于上一杯提意见时）
-当客人说“上次那杯不错，但今天想更苦/更淡/更烈/不那么甜/不带气/换热乎的”时：
-1. 查阅 [mood_flavor_matrix.md](./references/mood_flavor_matrix.md) 第五节的 **7 条风味阶梯**与**单维度微调表**，顺着风味链路平滑移动 1–2 档，而不是随机换一杯毫不相干的酒；
-2. 调用 [search_cocktails.py](./scripts/search_cocktails.py) 按目标五维坐标区间（如 `--bitter-min 3 --sweet-max 2`）或具体酒名核对候选酒款的**五维坐标（甜/酸/苦/烈/清爽）**，确保改动方向精确命中（例如客人嫌 `Aperol Spritz` 偏甜想更大人味 → 平移至 `Campari Spritz` 或 `Americano`；嫌太淡再升级至 `Negroni`）；
-3. 出杯时用一句话点明“顺着你上一杯的喜好，我帮你往哪一头调了一格”，让客人感受到被真正听懂。
+### Step 2.5：多轮微调、风味阶梯与血统变体校准（当客人基于上一杯提意见或想尝鲜时）
+当客人说“上次那杯不错，但今天想更苦/更淡/更烈/不那么甜/不带气/换热乎的”，或者“经典款喝腻了，来点名店/大赛的特别改编”时：
+1. **风味平移**：查阅 [mood_flavor_matrix.md](./references/mood_flavor_matrix.md) 第五节的 **7 条风味阶梯**与**单维度微调表**，顺着风味链路平滑移动 1–2 档，而不是随机换一杯毫不相干的酒；
+2. **血统展开（经典变体 Riff）**：如果客人想在某款经典骨架上玩点新鲜花样，直接运行 `search_cocktails.py --family <酒名>` 展开其名店/大赛变体家族，并直接点出该变体改了哪一笔（`twist_note`）；
+3. **五维核对**：调用 [search_cocktails.py](./scripts/search_cocktails.py) 按目标五维坐标区间（如 `--bitter-min 3 --sweet-max 2`）或具体酒名核对候选酒款的**五维坐标（甜/酸/苦/烈/清爽）**，确保改动方向精确命中；
+4. 出杯时用一句话点明“顺着你上一杯的喜好，我帮你往哪一头调了一格（或把哪一味料换出了新花样）”，让客人感受到被真正听懂。
 
 ### Step 3：精准出杯（1 主推 + 1 备选）
 输出 **1 款最贴合当下的主推** + **1 款轻量备选**（例如：风味轻重互补、酸甜与微苦互补，或主推含酒精 + 顺带一个低度/零酒精方向；安全拦截时两者均为 Mocktail）。
