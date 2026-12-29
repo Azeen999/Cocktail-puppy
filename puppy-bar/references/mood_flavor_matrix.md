@@ -1,6 +1,6 @@
 # 情绪、时令与风味路由矩阵（Mood & Seasonal Flavor Matrix）
 
-> 本文件是 `cocktail-puppy` 推酒的第一检索入口。先按“今日时间线索”或“客人情绪状态”锁定风味方向、护栏与阶梯，再通过 [search_cocktails.py](../scripts/search_cocktails.py) 查询 `data/cocktails.db` 获取具体配方、五维坐标与风味细节。
+> 本文件是 `puppy-bar` 推酒的第一检索入口。先按“今日时间线索”或“客人情绪状态”锁定风味方向、护栏与阶梯，再通过 [search_cocktails.py](../scripts/search_cocktails.py) 查询 `data/cocktails.db` 获取具体配方、五维坐标与风味细节。
 
 ---
 

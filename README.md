@@ -11,7 +11,7 @@
 ## 目录结构
 
 ```text
-Cocktail-puppy/
+PuppyBar/
 ├── README.md
 ├── assets/
 │   ├── puppy_bar_logo.jpg                    # Puppy 酒馆复古像素霓虹招牌 Logo
@@ -23,7 +23,7 @@ Cocktail-puppy/
 ├── demo/
 │   ├── floating_bar_230.html                 # 浏览器版 230×230 像素风迷你吧台交互原型（带外部预览控制条）
 │   └── fine_pixel_gallery.html               # 165 款 72×88 精细像素透明底酒杯图鉴 & 单杯 PNG 导出
-└── cocktail-puppy/                           # 直接安装此目录即可使用
+└── puppy-bar/                                # 直接安装此目录即可使用
     ├── SKILL.md                              # 核心入口：人设约束、品控红线、时令感知、柔性工作流与检索路由
     ├── data/
     │   ├── cocktails.db                      # 本地 SQLite 酒库（1,605 款 + 五维索引 + 避雷倒排 + 血统/品控索引）
@@ -77,14 +77,14 @@ Cocktail-puppy/
 
 ## 安装方式
 
-将 `cocktail-puppy/` 目录复制到你所用 AI 助手的 Skills 目录即可：
+将 `puppy-bar/` 目录复制到你所用 AI 助手的 Skills 目录即可：
 
 ```bash
 # Antigravity 工作区 / 全局目录
-# 复制 cocktail-puppy 到项目的 .agents/skills/ 或 ~/.gemini/config/skills/
+# 复制 puppy-bar 到项目的 .agents/skills/ 或 ~/.gemini/config/skills/
 
 # 其他支持 Skills 的 AI 助手（如 WorkBuddy / Codex 等）
-cp -r cocktail-puppy ~/.agents/skills/
+cp -r puppy-bar ~/.agents/skills/
 ```
 
 ---
@@ -93,27 +93,27 @@ cp -r cocktail-puppy ~/.agents/skills/
 
 ```bash
 # 查看 1,605 款酒库总数、S/A/B/C 品控分布、批次与避雷标签分布
-python cocktail-puppy/scripts/search_cocktails.py --stats
+python puppy-bar/scripts/search_cocktails.py --stats
 
 # 复合排雷检索（默认开启同血统折叠 + S/A 级品控护栏）
-python cocktail-puppy/scripts/search_cocktails.py --late-night --exclude 高气泡,强药草苦,偏甜 --crisp-min 4 --limit 5
+python puppy-bar/scripts/search_cocktails.py --late-night --exclude 高气泡,强药草苦,偏甜 --crisp-min 4 --limit 5
 
 # 展开某款经典的全部大赛/名店改编血统树
-python cocktail-puppy/scripts/search_cocktails.py --family negroni --format brief --limit 15
+python puppy-bar/scripts/search_cocktails.py --family negroni --format brief --limit 15
 
 # 查看某款争议/派对酒的调酒师真实品控诊断（查酒名不受 C 级屏蔽限制）
-python cocktail-puppy/scripts/search_cocktails.py --name "B52"
+python puppy-bar/scripts/search_cocktails.py --name "B52"
 
 # 按 Cocktail Codex 结构模板或品控等级筛酒
-python cocktail-puppy/scripts/search_cocktails.py --template "Sidecar" --min-quality A --limit 5
-python cocktail-puppy/scripts/search_cocktails.py --quality C --limit 5
+python puppy-bar/scripts/search_cocktails.py --template "Sidecar" --min-quality A --limit 5
+python puppy-bar/scripts/search_cocktails.py --quality C --limit 5
 
 # 家里冷门酒柜库存反查（自动覆盖 S/A/B 级）
-python cocktail-puppy/scripts/search_cocktails.py --have mezcal,hibiscus,lime --limit 5
+python puppy-bar/scripts/search_cocktails.py --have mezcal,hibiscus,lime --limit 5
 
 # 扩库查重体检 & 一键全量重建 SQLite 数据库
-python cocktail-puppy/scripts/import_cocktails.py --from-jsonl new_batch.jsonl --check-duplicates
-python cocktail-puppy/scripts/import_cocktails.py --rebuild
+python puppy-bar/scripts/import_cocktails.py --from-jsonl new_batch.jsonl --check-duplicates
+python puppy-bar/scripts/import_cocktails.py --rebuild
 ```
 
 ---

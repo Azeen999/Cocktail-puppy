@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Cocktail-Puppy 零依赖精准检索引擎 v2.1（仅使用 Python 标准库）
+PuppyBar 零依赖精准检索引擎 v2.1（仅使用 Python 标准库）
 
 新增能力（面向千款以上多批次酒库）：
 - 同血统折叠（默认开启，防止同家族变体刷屏 Top N；--no-collapse 可关闭）
@@ -156,7 +156,7 @@ def print_stats(conn: sqlite3.Connection) -> None:
     variants = conn.execute("SELECT COUNT(*) FROM cocktails WHERE parent_id != ''").fetchone()[0]
     families = conn.execute("SELECT COUNT(DISTINCT parent_id) FROM cocktails WHERE parent_id != ''").fetchone()[0]
 
-    print("=== Cocktail-Puppy 酒库统计 ===")
+    print("=== PuppyBar 酒库统计 ===")
     print(f"总计：{total} 款（含酒精 {total - mocktails} 款｜无酒精 Mocktail {mocktails} 款｜暖饮热调 {warm} 款）")
     print(f"血统变体：{variants} 款改编/名店变体，归属 {families} 个经典父级家族")
 
@@ -281,7 +281,7 @@ def format_full(
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Cocktail-Puppy 精准酒库检索工具 v2.1")
+    p = argparse.ArgumentParser(description="PuppyBar 精准酒库检索工具 v2.1")
     p.add_argument("--db", type=Path, default=DEFAULT_DB, help="SQLite 数据库路径")
     p.add_argument("--stats", action="store_true", help="输出酒库统计概览")
     p.add_argument("--name", type=str, help="按酒名（中文或英文）查找")

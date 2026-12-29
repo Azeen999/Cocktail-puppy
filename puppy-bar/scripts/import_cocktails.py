@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Cocktail-Puppy 标准化建库与扩库管道 v2.1（零外部依赖，仅使用 Python 标准库）
+PuppyBar 标准化建库与扩库管道 v2.1（零外部依赖，仅使用 Python 标准库）
 
 支持：
 1. SQLite 酒库（data/cocktails.db）含血统父级（parent_id）、变体差异说明（twist_note）与批次（batch）
@@ -666,7 +666,7 @@ def save_jsonl(records: list[dict[str, Any]], path: Path) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Cocktail-Puppy SQLite 酒库建库、查重与批量扩库工具")
+    parser = argparse.ArgumentParser(description="PuppyBar SQLite 酒库建库、查重与批量扩库工具")
     parser.add_argument("--db", type=Path, default=DEFAULT_DB, help="SQLite 数据库路径（默认 data/cocktails.db）")
     parser.add_argument("--from-jsonl", type=Path, action="append", help="从 JSONL 文件导入（可多次指定）")
     parser.add_argument("--from-json", type=Path, action="append", help="从 JSON 文件导入")
