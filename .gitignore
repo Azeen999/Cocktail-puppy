@@ -2,3 +2,7 @@ __pycache__/
 *.py[cod]
 .DS_Store
 Thumbs.db
+desktop/build/
+desktop/dist/
+desktop/*.spec
+desktop/widget_state.json
