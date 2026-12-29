@@ -170,13 +170,22 @@
       display: flex; gap: 5px; width: 100%;
     }
     .ctx-btn {
-      flex: 1; padding: 5px 4px; border-radius: 5px;
+      flex: 1; padding: 6px 4px; border-radius: 5px;
       background: #281914; color: #f2e2ce;
       border: 1px solid rgba(201, 171, 120, 0.3);
       font-size: 12px; text-align: center; line-height: 1.2;
+      white-space: nowrap;
     }
     .ctx-btn:hover { background: #3b241a; border-color: #e5b869; }
     .ctx-btn.on { background: #6e3711; border-color: #f5be5b; color: #fffbeb; }
+    .ctx-btn.lib {
+      background: linear-gradient(180deg, #4b2a14 0%, #331b0e 100%);
+      border: 1px solid #d4a04e;
+      color: #fbe5b2;
+      font-weight: 700;
+      padding: 7px 6px;
+    }
+    .ctx-btn.lib:hover { background: linear-gradient(180deg, #63381b 0%, #442412 100%); border-color: #f5be5b; }
     .ctx-btn.danger { background: #3b1414; border-color: rgba(248, 113, 113, 0.45); color: #fecaca; }
     .ctx-btn.danger:hover { background: #5c1c1c; }
   </style>
@@ -253,7 +262,7 @@
       <canvas id="blackout-cv" class="pix block"></canvas>
     </div>
 
-    <!-- In-Widget Dark Walnut Right-Click Menu (Zero blocking, instant response) -->
+    <!-- In-Widget Dark Walnut Right-Click Menu -->
     <div id="desk-menu" class="ctx-menu hidden">
       <div class="flex items-center justify-between pb-1" style="border-bottom:1px solid rgba(201,171,120,0.25);">
         <span style="color:#dfc189;font-weight:700;">🍸 Puppy 酒馆</span>
@@ -270,13 +279,12 @@
         <button id="dm-tm-night" class="pbtn ctx-btn">夜</button>
       </div>
       <div class="ctx-row">
-        <button id="dm-outside" class="pbtn ctx-btn">🚪 回门外</button>
-        <button id="dm-drunk" class="pbtn ctx-btn">⚡ 测晕倒</button>
+        <button id="dm-library" class="pbtn ctx-btn lib">📖 酒单库 · 165款</button>
       </div>
       <div class="ctx-row">
-        <button id="dm-snap" class="pbtn ctx-btn">📍 归位</button>
-        <button id="dm-hide" class="pbtn ctx-btn">🙈 隐藏</button>
-        <button id="dm-quit" class="pbtn ctx-btn danger">退出</button>
+        <button id="dm-snap" class="pbtn ctx-btn" style="flex:1.4;">重置位置</button>
+        <button id="dm-hide" class="pbtn ctx-btn" style="flex:0.9;">隐藏</button>
+        <button id="dm-quit" class="pbtn ctx-btn danger" style="flex:0.9;">退出</button>
       </div>
     </div>
   </div>
@@ -3327,6 +3335,9 @@
 
     function finishDrinkCycle() {
       const d = state.drink;
+      if (d && window.pywebview && window.pywebview.api && window.pywebview.api.record_tasted) {
+        try { window.pywebview.api.record_tasted(d.id); } catch (_) {}
+      }
       if (d && !d.mocktail) {
         state.drunkCount += 1;
         if (state.drunkCount >= 5) { triggerBlackout(); return; }
@@ -3340,6 +3351,24 @@
       state.autoFlipSec = 0;
       renderDialogueUI();
       updateGuide();
+    }
+
+    function orderDrinkFromLibrary(drinkId) {
+      const d = DRINK_MAP[drinkId];
+      if (!d) return false;
+      const dm = document.getElementById('desk-menu');
+      if (dm) dm.classList.add('hidden');
+      document.getElementById('info-modal').classList.add('hidden');
+      document.getElementById('whisper').classList.add('hidden');
+      const idx = DECK.findIndex(x => x.id === d.id);
+      if (idx >= 0) state.deckIdx = idx;
+      state.menuOpen = true;
+      state.tableY = 27;
+      state.bartenderSlide = 0;
+      state.idlePropSlide = 1;
+      playSfx('tap');
+      beginCrafting(d);
+      return true;
     }
 
     function triggerBlackout() {
@@ -3788,7 +3817,6 @@
         }
       }, true);
 
-      // Right-click opens crisp dark-walnut desktop menu inside widget
       const dm = document.getElementById('desk-menu');
       let curOnTop = true;
 
@@ -3839,8 +3867,12 @@
           syncMenuUI();
         };
       }
-      document.getElementById('dm-outside').onclick = () => { closeMenu(); goOutside(); };
-      document.getElementById('dm-drunk').onclick = () => { closeMenu(); setDrunkTo4(); };
+      document.getElementById('dm-library').onclick = () => {
+        closeMenu();
+        if (window.pywebview && window.pywebview.api && window.pywebview.api.open_library) {
+          window.pywebview.api.open_library();
+        }
+      };
       document.getElementById('dm-snap').onclick = () => {
         closeMenu();
         if (window.pywebview && window.pywebview.api) window.pywebview.api.snap_corner();

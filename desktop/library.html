@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Puppy 酒馆 · 酒单库</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #140c09; color: #f0e2ce;
+      font-family: "Microsoft YaHei", "PingFang SC", "SimSun", sans-serif;
+      overflow: hidden;
+      -webkit-user-select: none; user-select: none;
+    }
+    .pix {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .hidden { display: none !important; }
+    button { cursor: pointer; outline: none; font-family: inherit; border: 0; background: transparent; color: inherit; }
+    input, select { font-family: inherit; outline: none; }
+
+    .app {
+      display: flex; flex-direction: column; height: 100%; width: 100%;
+      background: radial-gradient(circle at top right, rgba(184, 98, 27, 0.12), transparent 46%), #140c09;
+    }
+
+    /* Header */
+    .hdr {
+      padding: 12px 16px 10px;
+      border-bottom: 1px solid rgba(201, 171, 120, 0.22);
+      background: #1a100c;
+      display: flex; flex-direction: column; gap: 9px;
+      flex-shrink: 0;
+    }
+    .hdr-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .brand-title {
+      font-size: 16px; font-weight: 700; color: #e8c78b; letter-spacing: 0.5px;
+    }
+    .tasted-pill {
+      font-size: 12px; padding: 3px 9px; border-radius: 999px;
+      background: #2b1a12; border: 1px solid rgba(229, 184, 105, 0.35);
+      color: #f3d28c; display: inline-flex; align-items: center; gap: 4px;
+      transition: all 0.12s ease;
+    }
+    .tasted-pill:hover { background: #3c2417; border-color: #f5be5b; }
+    .tasted-pill.active { background: #7c3d12; border-color: #f5be5b; color: #fffbeb; }
+
+    .search-wrap {
+      position: relative; flex: 1; max-width: 240px;
+    }
+    .search-input {
+      width: 100%; height: 30px; padding: 0 26px 0 10px;
+      border-radius: 6px; font-size: 12.5px;
+      background: #241611; color: #f6ead8;
+      border: 1px solid rgba(201, 171, 120, 0.28);
+      transition: border-color 0.12s ease;
+    }
+    .search-input::placeholder { color: #8c755e; }
+    .search-input:focus { border-color: #e5b869; background: #2c1b15; }
+    .search-clear {
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      width: 18px; height: 18px; border-radius: 50%;
+      color: #a89076; font-size: 11px; display: flex; align-items: center; justify-content: center;
+    }
+    .search-clear:hover { background: rgba(255,255,255,0.08); color: #fff; }
+
+    /* Filter rows */
+    .filter-row {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 4px 10px; border-radius: 6px; font-size: 12px;
+      background: #261813; color: #cbb79d;
+      border: 1px solid rgba(201, 171, 120, 0.2);
+      transition: all 0.1s ease;
+    }
+    .tab-btn:hover { background: #362219; color: #f6ead8; border-color: rgba(229, 184, 105, 0.45); }
+    .tab-btn.active {
+      background: #8a4414; color: #fffbeb;
+      border-color: #f5be5b; font-weight: 600;
+    }
+
+    .cat-strip {
+      display: flex; align-items: center; gap: 5px;
+      overflow-x: auto; padding-bottom: 2px;
+    }
+    .cat-strip::-webkit-scrollbar { height: 4px; }
+    .cat-strip::-webkit-scrollbar-thumb { background: rgba(201, 171, 120, 0.3); border-radius: 2px; }
+    .cat-pill {
+      flex-shrink: 0; padding: 3px 8px; border-radius: 999px; font-size: 11.5px;
+      background: #1f130f; color: #ae977e;
+      border: 1px solid rgba(201, 171, 120, 0.18);
+      transition: all 0.1s ease;
+    }
+    .cat-pill:hover { color: #f2e2ce; border-color: rgba(229, 184, 105, 0.42); }
+    .cat-pill.active {
+      background: #462815; color: #f7dba0; border-color: #d9a552;
+    }
+
+    .subbar {
+      padding: 7px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; color: #a79078;
+      border-bottom: 1px solid rgba(201, 171, 120, 0.12);
+      flex-shrink: 0;
+    }
+    .sort-sel {
+      background: #231611; color: #e4d2bc;
+      border: 1px solid rgba(201, 171, 120, 0.28);
+      border-radius: 5px; padding: 3px 8px; font-size: 12px; cursor: pointer;
+    }
+
+    /* Drink Grid */
+    .grid-wrap {
+      flex: 1; overflow-y: auto; padding: 12px 14px 18px;
+    }
+    .grid-wrap::-webkit-scrollbar { width: 6px; }
+    .grid-wrap::-webkit-scrollbar-thumb { background: rgba(201, 171, 120, 0.3); border-radius: 3px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      position: relative;
+      background: linear-gradient(180deg, #241611 0%, #1b100c 100%);
+      border: 1px solid rgba(201, 171, 120, 0.22);
+      border-radius: 10px;
+      padding: 10px 8px 9px;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: #e5b869;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(245, 190, 91, 0.2);
+    }
+    .card.tasted {
+      border-color: rgba(229, 184, 105, 0.42);
+    }
+    .badge-tl {
+      position: absolute; top: 6px; left: 6px;
+      font-size: 10px; padding: 1px 5px; border-radius: 4px;
+      background: rgba(18, 10, 7, 0.85); color: #caa771;
+      border: 1px solid rgba(201, 171, 120, 0.22);
+    }
+    .badge-tl.zero { color: #86efac; border-color: rgba(134, 239, 172, 0.3); }
+    .badge-tl.warm { color: #fdba74; border-color: rgba(253, 186, 116, 0.3); }
+    .badge-star {
+      position: absolute; top: 5px; right: 7px;
+      font-size: 13px; color: #fbbf24;
+      text-shadow: 0 0 6px rgba(251, 191, 36, 0.65);
+    }
+    .drink-cv-box {
+      width: 60px; height: 74px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 4px 0 4px;
+    }
+    .drink-cv {
+      width: 60px; height: 73px; display: block;
+    }
+    .card-zh {
+      font-size: 13px; font-weight: 700; color: #f6e7d0;
+      width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      line-height: 1.3;
+    }
+    .card-tag {
+      font-size: 11px; color: #a79078; margin-top: 2px;
+      width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .empty-state {
+      text-align: center; padding: 54px 20px; color: #9c8670; font-size: 13px;
+    }
+
+    /* Detail Overlay */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(8, 4, 3, 0.78);
+      display: flex; align-items: center; justify-content: center;
+      padding: 18px;
+    }
+    .modal {
+      width: 100%; max-width: 470px; max-height: 100%;
+      background: #180f0b;
+      border: 1px solid rgba(229, 184, 105, 0.42);
+      border-radius: 12px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.75);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-hdr {
+      padding: 14px 16px 12px;
+      background: #21140f;
+      border-bottom: 1px solid rgba(201, 171, 120, 0.22);
+      display: flex; align-items: center; gap: 14px;
+      flex-shrink: 0;
+    }
+    .modal-sprite {
+      width: 72px; height: 88px; flex-shrink: 0;
+      background: radial-gradient(circle, rgba(229, 184, 105, 0.14), transparent 72%);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .modal-titles { flex: 1; min-width: 0; }
+    .modal-zh { font-size: 19px; font-weight: 700; color: #f2d59c; line-height: 1.25; }
+    .modal-en { font-size: 12.5px; color: #a79078; margin-top: 2px; }
+    .modal-meta {
+      display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px;
+    }
+    .meta-tag {
+      font-size: 11px; padding: 2px 7px; border-radius: 4px;
+      background: #2e1d16; color: #e2cca8;
+      border: 1px solid rgba(201, 171, 120, 0.25);
+    }
+    .meta-tag.gold { background: #5a2f10; color: #fde68a; border-color: #e5b869; }
+    .modal-x {
+      align-self: flex-start;
+      width: 28px; height: 28px; border-radius: 6px;
+      background: #2c1b15; color: #dfc9b0;
+      border: 1px solid rgba(201, 171, 120, 0.28);
+      font-size: 14px; display: flex; align-items: center; justify-content: center;
+    }
+    .modal-x:hover { background: #3f271e; color: #fff; }
+
+    .modal-body {
+      flex: 1; overflow-y: auto; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 14px;
+      font-size: 13px; color: #e9d9c6; line-height: 1.65;
+    }
+    .modal-body::-webkit-scrollbar { width: 5px; }
+    .modal-body::-webkit-scrollbar-thumb { background: rgba(201, 171, 120, 0.35); border-radius: 3px; }
+    .sec-title {
+      font-size: 13px; font-weight: 700; color: #dfc189;
+      display: flex; align-items: center; gap: 6px; margin-bottom: 6px;
+    }
+    .sec-title::before {
+      content: ''; width: 3px; height: 12px; background: #c99748; border-radius: 1px;
+    }
+    .radar-wrap {
+      display: flex; align-items: center; justify-content: center; gap: 18px;
+      margin-bottom: 6px;
+    }
+    .score-grid {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
+    }
+    .score-cell {
+      background: #241611; border: 1px solid rgba(201, 171, 120, 0.2);
+      border-radius: 6px; padding: 5px 8px; text-align: center;
+    }
+    .score-lbl { font-size: 11px; color: #a79078; }
+    .score-val { font-size: 14px; font-weight: 700; color: #f1cf8b; margin-top: 1px; }
+    .ing-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ing-pill {
+      padding: 3px 9px; border-radius: 5px; font-size: 12.5px;
+      background: #281914; border: 1px solid rgba(201, 171, 120, 0.25);
+      color: #f0dfd0;
+    }
+    .sec-p { margin: 0; color: #e4d2bc; }
+
+    .modal-ftr {
+      padding: 11px 16px;
+      background: #1e120d;
+      border-top: 1px solid rgba(201, 171, 120, 0.22);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-shrink: 0;
+    }
+    .btn-sec {
+      padding: 8px 14px; border-radius: 7px; font-size: 13px;
+      background: #2a1b15; color: #e3d0ba;
+      border: 1px solid rgba(201, 171, 120, 0.3);
+    }
+    .btn-sec:hover { background: #3b261d; }
+    .btn-pri {
+      flex: 1; padding: 9px 16px; border-radius: 7px; font-size: 14px; font-weight: 700;
+      background: linear-gradient(180deg, #c96e20 0%, #9b4d12 100%);
+      color: #fffbeb;
+      border: 1px solid #f5be5b;
+      box-shadow: 0 3px 10px rgba(184, 98, 27, 0.35);
+      transition: filter 0.12s ease, transform 0.08s ease;
+    }
+    .btn-pri:hover { filter: brightness(1.1); }
+    .btn-pri:active { transform: translateY(1px); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="hdr">
+      <div class="hdr-top">
+        <div class="brand">
+          <span class="brand-title">🍸 Puppy 酒馆 · 酒单库</span>
+          <button id="tasted-pill" class="tasted-pill" title="点击只看已品尝的酒">★ 已品尝 <span id="tasted-num">0</span> / 165</button>
+        </div>
+        <div class="search-wrap">
+          <input id="search-input" class="search-input" type="text" placeholder="搜酒名、英文、原料、风味..." />
+          <button id="search-clear" class="search-clear hidden" title="清空">✕</button>
+        </div>
+      </div>
+
+      <div id="group-row" class="filter-row">
+        <button class="tab-btn active" data-grp="all">全部 (165)</button>
+        <button class="tab-btn" data-grp="b1">经典 (65)</button>
+        <button class="tab-btn" data-grp="b2">大赛/名店 (100)</button>
+        <button class="tab-btn" data-grp="mocktail">无酒精 (16)</button>
+        <button class="tab-btn" data-grp="warm">暖饮 (6)</button>
+      </div>
+
+      <div id="cat-strip" class="cat-strip"></div>
+    </div>
+
+    <div class="subbar">
+      <span id="result-count">共 165 款</span>
+      <select id="sort-sel" class="sort-sel" title="排序方式">
+        <option value="default">排序：默认推荐</option>
+        <option value="abv_asc">排序：酒感从低到高</option>
+        <option value="abv_desc">排序：酒感从高到低</option>
+        <option value="refresh">排序：最清爽解渴</option>
+        <option value="sweet">排序：最甜润易饮</option>
+        <option value="bitter">排序：最微苦大人味</option>
+      </select>
+    </div>
+
+    <div id="grid-wrap" class="grid-wrap">
+      <div id="grid" class="grid"></div>
+      <div id="empty-state" class="empty-state hidden">没有找到符合条件的酒，换个关键词或分类试试吧 🐾</div>
+    </div>
+  </div>
+
+  <!-- Detail Modal -->
+  <div id="modal-bg" class="modal-bg hidden">
+    <div class="modal" role="dialog">
+      <div class="modal-hdr">
+        <div class="modal-sprite">
+          <canvas id="m-sprite" width="72" height="88" class="pix block" style="width:72px;height:88px;"></canvas>
+        </div>
+        <div class="modal-titles">
+          <div id="m-zh" class="modal-zh"></div>
+          <div id="m-en" class="modal-en"></div>
+          <div id="m-meta" class="modal-meta"></div>
+        </div>
+        <button id="m-close" class="modal-x" title="关闭">✕</button>
+      </div>
+      <div id="m-body" class="modal-body">
+        <div>
+          <div class="sec-title">口感风味</div>
+          <div class="radar-wrap">
+            <canvas id="m-radar" width="136" height="102" style="width:136px;height:102px;"></canvas>
+            <div id="m-scores" class="score-grid"></div>
+          </div>
+          <p id="m-img" class="sec-p"></p>
+        </div>
+        <div>
+          <div class="sec-title">主要原料</div>
+          <div id="m-ings" class="ing-list"></div>
+        </div>
+        <div>
+          <div class="sec-title">制作方法</div>
+          <p id="m-method" class="sec-p"></p>
+        </div>
+        <div>
+          <div class="sec-title">背景故事</div>
+          <p id="m-story" class="sec-p"></p>
+        </div>
+      </div>
+      <div class="modal-ftr">
+        <button id="m-back" class="btn-sec">← 返回酒单</button>
+        <button id="m-order" class="btn-pri">🍸 来一杯（立即现调）</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+// =========================================================================
+    // 1. PACKED DATA: BATCH 1 (65) + BATCH 2 (100) = 165 DRINKS
+    // =========================================================================
+    const B1 = [["mulled-wine","Mulled Wine","热红酒","暖饮与节气热调",1,0,1,"低–中","31121","还没端到嘴边，橙皮和肉桂的暖香就先钻进鼻腔",5,"#7c192b","",0,0,0,1,0,["orange_slice","cinnamon"],[["bw","#7d182b","红葡萄酒"],["fo","#f28524","鲜橙"],["jc","#c93226","鲜果汁"],["sp","#a85a2a","香料/姜"],["sy","#e5a632","蜂蜜/糖浆"]],"phgs"],["hot-toddy","Hot Toddy","热托迪","暖饮与节气热调",1,0,1,"中","32032","威士忌被热水激发出焦糖木香，混着蜂蜜的温润甜和一点点柠檬酸，没有冷饮的冰冷刺激，一…",5,"#c97b28","",0,0,0,1,0,["lemon_slice","cinnamon"],[["bs","#c97426","威士忌"],["sy","#e5a632","蜂蜜/糖浆"],["fm","#f2d646","鲜柠檬"],["sc","#c5eaf4","气泡/热水"]],"phgs"],["irish-coffee","Irish Coffee","爱尔兰咖啡","暖饮与节气热调",1,0,1,"中","30231","不要用吸管，直接对着杯沿喝——让滚烫带着麦芽甜香的黑咖啡穿过冰凉绵密的奶油…",5,"#2b1912","#f4efe4",0,4,0,1,0,["nutmeg"],[["bs","#c97426","威士忌"],["ct","#3a2218","茶/浓缩咖啡"],["sy","#ebe6d8","蜂蜜/糖浆"],["cr","#f4eedc","奶油/油脂"]],"phfgs"],["sangria","Sangria","桑格利亚水果红酒","暖饮与节气热调",1,0,0,"低","42114","满满一壶泡满鲜果的红宝石酒液，果汁甜香把红酒的涩感全部中和掉，带着一点轻快气泡，喝…",4,"#8f1d35","",1,0,1,0,0,["orange_slice","berry"],[["bw","#7d182b","红葡萄酒"],["br","#b65e20","白兰地"],["fo","#f28524","鲜橙"],["jc","#c93226","鲜果汁"],["sy","#ebe6d8","蜂蜜/糖浆"],["sc","#c5eaf4","气泡/热水"]],"pibgs"],["old-fashioned","Old Fashioned","古典鸡尾酒","威士忌类",1,0,0,"高","20241","第一口先闻到清甜橙皮油，接着波本的焦糖橡木包裹着苦精的香料骨架，冰球融得极慢，能陪…",1,"#c66b1f","",2,0,0,0,0,["orange_peel","cherry"],[["bs","#c97426","威士忌"],["sy","#ebe6d8","蜂蜜/糖浆"],["bi","#9a2a1e","苦精"]],"pirtgs"],["manhattan","Manhattan","曼哈顿","威士忌类",1,0,0,"高","20241","黑麦的胡椒辛辣被红味美思的草药果干甜味温柔包住，丝滑稠润得像天鹅绒，喝完嘴里留着干…",0,"#8e241b","",0,0,0,0,0,["cherry"],[["bs","#c97426","威士忌"],["bw","#852222","甜味美思"],["bi","#9a2a1e","苦精"]],"pirtgs"],["whiskey-sour","Whiskey Sour","威士忌酸","威士忌类",1,0,0,"中","34033","如果加了蛋白，最上层是云朵般的绵密泡沫；鲜柠檬的明亮酸度正好切开波本的甜，像一块带…",1,"#e2a23b","",2,1,0,0,0,["cherry","lemon_slice"],[["bs","#c97426","威士忌"],["fm","#f2d646","鲜柠檬"],["sy","#ebe6d8","蜂蜜/糖浆"],["eg","#f6f2e8","蛋白"]],"pdiktgs"],["boulevardier","Boulevardier","花花公子","威士忌类",1,0,0,"高","20441","把 Negroni 里的金酒换成波本威士忌后，草本苦橙味里多了烤玉米橡木的暖意，苦…",1,"#a8241d","",2,0,0,0,0,["orange_peel"],[["bs","#c97426","威士忌"],["bl","#d42628","金巴利"],["bw","#852222","甜味美思"]],"pirtgs"],["mint-julep","Mint Julep","薄荷朱利普","威士忌类",1,0,0,"中","20035","把鼻子凑近吸管就能闻到铺天盖地的清凉薄荷，碎冰让整杯酒冷得杯壁挂满白霜，喝起来凉透…",8,"#c8863c","",3,0,0,0,0,["mint"],[["bs","#c97426","威士忌"],["hb","#48b058","新鲜香草"],["sy","#ebe6d8","蜂蜜/糖浆"]],"mpibgs"],["sazerac","Sazerac","萨兹拉克","威士忌类",1,0,0,"极高","10251","没有冰块的纯饮，入口先撞上苦艾酒若隐若现的八角茴香凉意，随后 Peychaud's…",1,"#b45318","",0,0,0,0,0,["lemon_peel"],[["bs","#c97426","威士忌"],["sy","#ebe6d8","蜂蜜/糖浆"],["bi","#9a2a1e","苦精"],["bl","#d99d3b","风味利口酒"]],"npirtgs"],["vieux-carr","Vieux Carré","老广场","威士忌类",1,0,0,"高","20251","五种香气各自成团却毫不打架——威士忌的辛辣、干邑的果干圆润、味美思的甜、廊酒的蜂蜜…",1,"#842f1a","",2,0,0,0,0,["cherry","lemon_peel"],[["bs","#c97426","威士忌"],["br","#b65e20","白兰地"],["bw","#852222","甜味美思"],["bl","#d99d3b","风味利口酒"],["bi","#9a2a1e","苦精"]],"pirtgs"],["penicillin","Penicillin","盘尼西林","威士忌类",1,0,0,"中高","33142","嘴唇还没碰到酒，艾雷岛威士忌的篝火泥煤烟熏味先扑到脸上；接着喝到暖烘烘的生姜辣意、…",1,"#dfa338","#a8641d",2,0,0,0,0,["ginger"],[["bs","#c97426","威士忌"],["fm","#f2d646","鲜柠檬"],["sp","#a85a2a","香料/姜"]],"mpiktfgs"],["whisky-highball","Whisky Highball","威士忌嗨棒","威士忌类",1,0,0,"中低","00125","细密炸裂的气泡把威士忌的麦芽和橡木香一路托上鼻尖，入口冰凉利落、完全没有甜腻负担，…",2,"#e6bc66","",1,0,1,0,0,["lemon_peel"],[["bs","#c97426","威士忌"],["sc","#c5eaf4","气泡/热水"]],"pibgs"],["gin-and-tonic","Gin & Tonic","金汤力","金酒类",1,0,0,"中低","12125","金酒的杜松子松树清香钻进带有奎宁微微苦韵的气泡水里，青柠角一挤，清亮干脆像傍晚吹过…",2,"#dceff2","",1,0,1,0,0,["lime_wedge"],[["bt","#c5e4ec","金酒"],["sc","#c5eaf4","气泡/热水"],["fl","#76c945","鲜青柠"]],"pibgs"],["gimlet","Gimlet","螺丝锥","金酒类",1,0,0,"中","24034","如果说金汤力是拉长放松的散步，Gimlet 就是把金酒和青柠浓缩成极亮的一道闪电—…",0,"#d7e8a4","",0,0,0,0,0,["lime_wheel"],[["bt","#c5e4ec","金酒"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"]],"piktgs"],["negroni","Negroni","内格罗尼","金酒类",1,0,0,"高","20441","红宝石色的酒液，第一口是金巴利的橙皮烈苦砸过来，停两秒后甜味美思的焦糖草本甜和金酒…",1,"#c92525","",2,0,0,0,0,["orange_slice"],[["bt","#c5e4ec","金酒"],["bl","#d42628","金巴利"],["bw","#852222","甜味美思"]],"pirtgs"],["dry-martini","Dry Martini","干马天尼","金酒类",1,0,0,"极高","00153","冷到像咬住一块液态水晶",3,"#d9eef4","",0,0,0,0,0,["olive"],[["bt","#c5e4ec","金酒"],["bw","#dfe2b0","味美思"]],"piktgs"],["tom-collins","Tom Collins","汤姆柯林斯","金酒类",1,0,0,"中低","23025","金酒的植物清香把普通的鲜榨气泡柠檬水变得立体起来，解渴到几乎忘了里面有酒，尤其适合…",2,"#eef1c2","",1,0,1,0,0,["lemon_slice","cherry"],[["bt","#c5e4ec","金酒"],["fm","#f2d646","鲜柠檬"],["sy","#ebe6d8","蜂蜜/糖浆"],["sc","#c5eaf4","气泡/热水"]],"piktgs"],["last-word","Last Word","遗言","金酒类",1,0,0,"中高","23343","明明是四样性格极其张扬的重口味材料凑在一起——杜松子、55度修道院草药酒、黑樱桃核…",0,"#a4cf62","",0,0,0,0,0,["cherry"],[["bt","#c5e4ec","金酒"],["bl","#85c23b","查特酒"],["bl","#9c3058","风味利口酒"],["fl","#76c945","鲜青柠"]],"piktgs"],["french-75","French 75","法兰西75","金酒类",1,0,0,"中","24034","细密的香槟气泡托着金酒柠檬的酸甜瞬间冲上来，既明亮又优雅，端在手里就自带聚光灯下的…",6,"#f1e396","",0,0,1,0,0,["lemon_peel"],[["bt","#c5e4ec","金酒"],["fm","#f2d646","鲜柠檬"],["sy","#ebe6d8","蜂蜜/糖浆"],["bw","#e8dc88","起泡酒"]],"piktgs"],["aviation","Aviation","飞行者","金酒类",1,0,0,"中","33033","如黄昏晴空般的淡紫蓝色，一入口先是紫罗兰的优雅花香，紧接着柠檬酸度提神，黑樱桃的淡…",0,"#b6a4df","",0,0,0,0,0,["cherry"],[["bt","#c5e4ec","金酒"],["bl","#9c3058","风味利口酒"],["fm","#f2d646","鲜柠檬"]],"piktgs"],["clover-club","Clover Club","三叶草俱乐部","金酒类",1,0,0,"中","33033","一层厚实如奶油慕斯的粉红蛋白泡沫盖在上面，喝起来先是覆盆子的鲜甜果香，然后才透出金…",0,"#df5a7c","",0,2,0,0,0,["berry"],[["bt","#c5e4ec","金酒"],["fm","#f2d646","鲜柠檬"],["sy","#ebe6d8","蜂蜜/糖浆"],["eg","#f6f2e8","蛋白"]],"pdiktgs"],["bees-knees","Bee's Knees","蜂之膝","金酒类",1,0,0,"中","33033","蜂蜜温润的花香把金酒原本清冷的杜松子包裹得非常温柔，柠檬酸度又刚好撑住结构，不会甜…",0,"#ebc246","",0,0,0,0,0,["lemon_peel"],[["bt","#c5e4ec","金酒"],["fm","#f2d646","鲜柠檬"],["sy","#e5a632","蜂蜜/糖浆"]],"piktgs"],["daiquiri","Daiquiri","代基里","朗姆酒类",1,0,0,"中高","24034","甘蔗酿出的白朗姆酒遇上尖锐明亮的青柠酸和一抹糖浆，三样东西像严丝合缝的齿轮一样咬在…",0,"#e2ebb2","",0,0,0,0,0,["lime_wheel"],[["br","#e6eef0","白朗姆"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"]],"piktgs"],["mojito","Mojito","莫吉托","朗姆酒类",1,0,0,"中低","23025","每一口吸上来都是扑鼻的鲜活薄荷凉气、咬破泡沫的青柠酸香和甘蔗清甜，气泡直冲天灵盖，…",2,"#d6f0cf","",3,0,1,0,0,["mint","lime_wedge"],[["br","#e6eef0","白朗姆"],["fl","#76c945","鲜青柠"],["hb","#48b058","新鲜香草"],["sy","#ebe6d8","蜂蜜/糖浆"],["sc","#c5eaf4","气泡/热水"]],"pibgs"],["dark-n-stormy","Dark 'n Stormy","黑暗风暴","朗姆酒类",1,0,0,"中","32134","深棕色的黑朗姆像雷暴前的乌云悬在金黄的姜汁啤酒上，搅开后是老姜冲劲十足的辛辣感撞上…",2,"#dfb458","#4c2212",1,0,1,0,0,["lime_wedge"],[["br","#783518","陈年朗姆"],["sp","#a85a2a","香料/姜"],["fl","#76c945","鲜青柠"]],"pibfgs"],["pi-a-colada","Piña Colada","椰林飘香","朗姆酒类",1,0,0,"中","52022","像一杯会让人微微放空的菠萝椰奶冰沙，浓郁的热带果甜和丝滑椰香瞬间把人拉到海边躺椅上",7,"#f2eccd","",3,0,0,0,0,["pineapple","cherry"],[["br","#e6eef0","白朗姆"],["jc","#e8c448","鲜果汁"],["sy","#ebe6d8","蜂蜜/糖浆"]],"piltgs"],["mai-tai","Mai Tai","迈泰","朗姆酒类",1,0,0,"高","33142","完全不是甜腻水果茶！陈年朗姆厚重的木桶香蕉酯香、烤杏仁糖浆的丝滑坚果韵和青柠锐酸三…",1,"#d37c2c","",3,0,0,0,0,["mint","lime_wedge"],[["br","#783518","陈年朗姆"],["bl","#e8d6b2","橙味利口酒"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"]],"piktgs"],["hemingway-daiquiri","Hemingway Daiquiri","海明威代基里","朗姆酒类",1,0,0,"中高","14244","没有一滴普通糖浆——西柚淡淡的苦甜和尖锐青柠把白朗姆撑得格外硬朗利落，只在收尾时透…",0,"#f2b8a8","",0,0,0,0,0,["lime_wheel"],[["br","#e6eef0","白朗姆"],["fl","#76c945","鲜青柠"],["fo","#ee6e74","粉红西柚"],["bl","#9c3058","风味利口酒"]],"piktgs"],["espresso-martini","Espresso Martini","浓缩咖啡马天尼","伏特加类",1,0,0,"中高","20342","顶层是一层如天鹅绒般绵密的咖啡油脂泡沫，入口先有现萃意式浓缩的焦苦与坚果香气，伏特…",3,"#2f1b13","",0,3,0,0,0,["coffee_bean"],[["bt","#e6f2f6","伏特加"],["ct","#3a2218","茶/浓缩咖啡"],["bl","#4a2418","风味利口酒"],["sy","#ebe6d8","蜂蜜/糖浆"]],"piktgs"],["moscow-mule","Moscow Mule","莫斯科骡子","伏特加类",1,0,0,"中低","22025","冰透的铜杯一端起来嘴唇就先凉一截，辣姜啤酒的气泡直冲鼻尖，紧接着青柠拉回清爽，几乎…",8,"#e3c57c","",1,0,1,0,0,["lime_wedge","mint"],[["bt","#e6f2f6","伏特加"],["fl","#76c945","鲜青柠"],["sp","#a85a2a","香料/姜"]],"pibgs"],["cosmopolitan","Cosmopolitan","大都会","伏特加类",1,0,0,"中","23134","别被通透的玫瑰粉色骗了——它其实非常干练利落！蔓越莓带出淡淡微涩果酸，搭配君度的橙…",3,"#df4b74","",0,0,0,0,0,["orange_peel"],[["bt","#e6f2f6","伏特加"],["bl","#e8d6b2","橙味利口酒"],["jc","#c93226","鲜果汁"],["fl","#76c945","鲜青柠"]],"piktgs"],["bloody-mary","Bloody Mary","血腥玛丽","伏特加类",1,0,0,"中低","03023","喝起来根本不像酒精饮料，倒像一碗冰镇咸鲜带辣的冷汤！酸、咸、鲜、辣逐层唤醒味蕾，嚼…",2,"#be291e","",1,0,0,0,0,["celery","lemon_slice"],[["bt","#e6f2f6","伏特加"],["jc","#c93226","鲜果汁"],["fm","#f2d646","鲜柠檬"],["sp","#a85a2a","香料/姜"]],"piogs"],["white-russian","White Russian","白俄罗斯","伏特加类",1,0,0,"中","40131","冰凉丝滑的奶油奶盖先在嘴里化开，紧跟着咖啡利口酒的焦糖甜和伏特加的后劲缓缓升温，慵…",1,"#4f2c1b","#f4efe4",1,4,0,0,0,[],[["bt","#e6f2f6","伏特加"],["bl","#4a2418","风味利口酒"],["cr","#f4eedc","奶油/油脂"]],"pibfs"],["margarita","Margarita","玛格丽特","龙舌兰与梅斯卡尔类",1,0,0,"中高","24044","杯沿那一点海盐是点睛魔术——咸味瞬间压住苦涩、放大青柠的鲜和龙舌兰独有的清冽植物甘…",0,"#dce89a","",0,0,0,0,1,["lime_wheel"],[["br","#e8e3be","龙舌兰"],["bl","#e8d6b2","橙味利口酒"],["fl","#76c945","鲜青柠"]],"cpiktgs"],["paloma","Paloma","帕洛玛","龙舌兰与梅斯卡尔类",1,0,0,"中低","23125","比起玛格丽特，墨西哥本地人平时更爱喝这杯“鸽子”——粉红西柚微苦带甜的气泡中和掉龙…",2,"#f0868b","",1,0,1,0,1,["grapefruit"],[["br","#e8e3be","龙舌兰"],["fl","#76c945","鲜青柠"],["fo","#ee6e74","粉红西柚"]],"cpibgs"],["tommys-margarita","Tommy's Margarita","汤米玛格丽特","龙舌兰与梅斯卡尔类",1,0,0,"中高","24044","把橙味利口酒换成同源的龙舌兰蜜，去掉多余修饰，让青柠的亮度和龙舌兰天然的甘蔗蜜香面…",1,"#dde692","",1,0,0,0,0,["lime_wheel"],[["br","#e8e3be","龙舌兰"],["fl","#76c945","鲜青柠"]],"piktgs"],["el-diablo","El Diablo","恶魔","龙舌兰与梅斯卡尔类",1,0,0,"中","33034","黑加仑利口酒像暗红色的眼眸沉下去，喝进去先是姜汁啤酒的辣与微陈龙舌兰的植物橡木感，…",2,"#dfaa58","#6a183b",1,0,1,0,0,["lime_wedge"],[["br","#e8e3be","龙舌兰"],["bl","#9c3058","风味利口酒"],["fl","#76c945","鲜青柠"],["sp","#a85a2a","香料/姜"]],"pibfgs"],["mezcal-negroni","Mezcal Negroni","梅斯卡尔内格罗尼","龙舌兰与梅斯卡尔类",1,0,0,"高","20441","把原版内格罗尼里的金酒替换成瓦哈卡地坑炭烤的梅斯卡尔后，整杯酒就像穿上了皮衣站在营…",1,"#be2824","",2,0,0,0,0,["orange_peel"],[["br","#d2d9c6","梅斯卡尔"],["bl","#d42628","金巴利"],["bw","#852222","甜味美思"]],"pirtgs"],["sidecar","Sidecar","侧车","白兰地与利口酒基类",1,0,0,"中高","23043","干邑葡萄蒸馏出的圆润果干暖香，正好兜住柠檬汁和君度橙酒的明亮酸性，像穿上风衣走在巴…",0,"#d88a2e","",0,0,0,0,2,["orange_peel"],[["br","#b65e20","白兰地"],["bl","#e8d6b2","橙味利口酒"],["fm","#f2d646","鲜柠檬"]],"cpiktgs"],["brandy-crusta","Brandy Crusta","白兰地脆皮","白兰地与利口酒基类",1,0,0,"中高","33143","还没入口就先闻到贴满杯壁的整条柠檬皮油香，干邑、橙皮、黑樱桃坚果与苦精层层推进，每…",0,"#c97428","",0,0,0,0,2,["lemon_peel"],[["br","#b65e20","白兰地"],["bl","#9c3058","风味利口酒"],["bl","#e8d6b2","橙味利口酒"],["fm","#f2d646","鲜柠檬"],["sy","#ebe6d8","蜂蜜/糖浆"],["bi","#9a2a1e","苦精"]],"cpiktgs"],["jack-rose","Jack Rose","杰克玫瑰","白兰地与利口酒基类",1,0,0,"中","33033","通透的夕阳红玫瑰色，一喝进嘴就像把秋天的烤苹果、石榴汁和清亮柠檬一起酿进了微醺晚霞里",0,"#cf3f52","",0,0,0,0,0,["lemon_peel"],[["br","#b65e20","白兰地"],["fm","#f2d646","鲜柠檬"],["sy","#c92b3f","蜂蜜/糖浆"]],"piktgs"],["amaretto-sour","Amaretto Sour","杏仁酸","白兰地与利口酒基类",1,0,0,"中低","44022","浓郁烤杏仁饼与香草核果香气打头阵，鲜榨柠檬立刻拉出干净酸度，少量波本在暗处撑出温暖…",1,"#d88930","",1,1,0,0,0,["cherry","orange_slice"],[["bl","#d99d3b","风味利口酒"],["bs","#c97426","威士忌"],["fm","#f2d646","鲜柠檬"],["sy","#ebe6d8","蜂蜜/糖浆"],["eg","#f6f2e8","蛋白"]],"pdiktgs"],["aperol-spritz","Aperol Spritz","阿佩罗橙光","气泡与低度开胃",1,0,0,"低","31214","亮橙色在太阳下闪闪发光，像把意大利午后的橘子园装进了气泡酒杯——甜橙皮带着一丁点恰…",4,"#f26b21","",1,0,1,0,0,["orange_slice"],[["bw","#e8dc88","起泡酒"],["bl","#f26b21","阿佩罗"],["sc","#c5eaf4","气泡/热水"]],"pibgs"],["americano","Americano","美国佬","气泡与低度开胃",1,0,0,"低","20314","没有加金酒的内格罗尼轻量版——气泡冲淡了浓烈酒感，让红苦橙和甜草药变得像一份冰爽微…",2,"#b82825","",1,0,1,0,0,["orange_slice"],[["bl","#d42628","金巴利"],["bw","#852222","甜味美思"],["sc","#c5eaf4","气泡/热水"]],"pibgs"],["campari-spritz","Campari Spritz","金巴利气泡","气泡与低度开胃",1,0,0,"低中","21324","红宝石气泡里透着比 Aperol 更清晰直白的西柚皮微苦和草根香，喝起来更干爽、不…",4,"#d4262b","",1,0,1,0,0,["orange_slice"],[["bw","#e8dc88","起泡酒"],["bl","#d42628","金巴利"],["sc","#c5eaf4","气泡/热水"]],"pibgs"],["hugo-spritz","Hugo Spritz","雨果气泡","气泡与低度开胃",1,0,0,"低","31015","一开嘴就像走到刚下过雨的山间小径——接骨木花的白色清雅花香、梨子苹果般的起泡果香和…",4,"#e5efc7","",1,0,1,0,0,["mint","lime_wheel"],[["bl","#d99d3b","风味利口酒"],["bw","#e8dc88","起泡酒"],["sc","#c5eaf4","气泡/热水"],["hb","#48b058","新鲜香草"],["fl","#76c945","鲜青柠"]],"pibgs"],["bellini","Bellini","贝里尼","气泡与低度开胃",1,0,0,"低","41014","软糯香甜的新鲜白桃泥溶进细腻绵密的气泡酒里，色泽像泛着暖光的珍珠粉，喝起来既精致又…",6,"#f4b79e","",0,0,1,0,0,[],[["bw","#e8dc88","起泡酒"],["jc","#f0a486","鲜果汁"]],"pbs"],["sherry-cobbler","Sherry Cobbler","雪莉酷伯乐","气泡与低度开胃",1,0,0,"低","32014","虽然只用了低度的雪莉酒，却把烤榛子、葡萄干的温润香气和鲜橙草莓的酸甜锁进一大杯冰凉…",2,"#c7742e","",3,0,0,0,0,["berry","mint"],[["bw","#9c4b1c","雪莉酒"],["sy","#ebe6d8","蜂蜜/糖浆"],["fo","#f28524","鲜橙"],["fm","#f2d646","鲜柠檬"]],"piktgs"],["bamboo","Bamboo","竹子","气泡与低度开胃",1,0,0,"低","11113","整杯酒没有任何高度蒸馏烈酒，却靠雪莉酒的干爽咸鲜坚果香和干味美思的草本气息撑出如竹…",0,"#e5cc7c","",0,0,0,0,0,["lemon_peel"],[["bw","#9c4b1c","雪莉酒"],["bw","#dfe2b0","味美思"],["bl","#e8d6b2","橙味利口酒"]],"pirtgs"],["zombie","Zombie","僵尸","热带与提基",1,0,0,"极高","33152","肉桂、丁香、热带西柚青柠把足足三份烈性朗姆裹得天衣无缝，喝起来像水果盛宴，起身时才…",7,"#c95b26","",3,0,0,0,0,["mint","cherry"],[["br","#783518","陈年朗姆"],["br","#e6eef0","白朗姆"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"],["sp","#a85a2a","香料/姜"],["bi","#9a2a1e","苦精"]],"piltgs"],["jungle-bird","Jungle Bird","丛林鸟","热带与提基",1,0,0,"中","33333","就像 Negroni 和热带果汁谈了场恋爱——摇出来的菠萝汁顶着细腻泡沫，热带甜香…",1,"#c9382e","",1,2,0,0,0,["pineapple"],[["br","#783518","陈年朗姆"],["bl","#d42628","金巴利"],["jc","#e8c448","鲜果汁"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"]],"piktgs"],["saturn","Saturn","土星","热带与提基",1,0,0,"中","33033","百香果的明亮酸香和杏仁糖浆的奶润把金酒杜松子托了起来，酸甜丝滑又有丁香姜辣尾韵，俏…",7,"#ebb846","",3,0,0,0,0,["lemon_peel","cherry"],[["bt","#c5e4ec","金酒"],["fm","#f2d646","鲜柠檬"],["fl","#76c945","鲜青柠"],["jc","#f0a486","鲜果汁"],["sy","#ebe6d8","蜂蜜/糖浆"]],"piltgs"],["paper-plane","Paper Plane","纸飞机","现代经典",1,0,0,"中高","23243","波本威士忌的温暖焦糖、Aperol 的苦橙橘香、Nonino 的草药蜂蜜和鲜柠檬的…",0,"#e26a32","",0,0,0,0,0,[],[["bs","#c97426","威士忌"],["bl","#f26b21","阿佩罗"],["bl","#4a2418","风味利口酒"],["fm","#f2d646","鲜柠檬"]],"pikts"],["naked-and-famous","Naked and Famous","赤裸与名流","现代经典",1,0,0,"中高","24343","明亮的珊瑚橘红色下藏着烈火与草药——第一口是梅斯卡尔的篝火木烟、黄查特的藏红花蜂蜜…",0,"#eb6741","",0,0,0,0,0,[],[["br","#d2d9c6","梅斯卡尔"],["bl","#e5c83c","查特酒"],["bl","#f26b21","阿佩罗"],["fl","#76c945","鲜青柠"]],"pikts"],["gold-rush","Gold Rush","淘金热","现代经典",1,0,0,"中","33033","蜂蜜的花果温甜完美裹住波本的焦糖木桶香，比白糖版威士忌酸多了一份绵润柔情，喝下去暖…",1,"#e5a632","",2,0,0,0,0,["lemon_peel"],[["bs","#c97426","威士忌"],["fm","#f2d646","鲜柠檬"],["sy","#e5a632","蜂蜜/糖浆"]],"piktgs"],["pornstar-martini","Pornstar Martini","艳星马天尼","现代经典",1,0,0,"中高","43033","先喝一口浓郁酸甜的热带百香果香草酒液，再喝一口旁边的冰起泡酒刷新味蕾——像给味觉做…",3,"#ee9d24","",0,1,0,0,0,["passionfruit"],[["bt","#e6f2f6","伏特加"],["bl","#d99d3b","风味利口酒"],["jc","#f0a486","鲜果汁"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"],["bw","#e8dc88","起泡酒"]],"piktgs"],["virgin-mojito","Virgin Mojito","无酒精莫吉托","无酒精特调",1,1,0,"零酒精","23005","跟原版莫吉托几乎没有落差，甚至因为少了酒精涩味而更清爽解渴，每一口都是新鲜青柠碎冰…",2,"#d8f2d1","",3,0,1,0,0,["mint","lime_wedge"],[["fl","#76c945","鲜青柠"],["hb","#48b058","新鲜香草"],["sy","#ebe6d8","蜂蜜/糖浆"],["sc","#c5eaf4","气泡/热水"]],"mpibgs"],["spiced-apple-cider","Spiced Apple Cider","热香料苹果饮","无酒精特调",1,1,1,"零酒精","42002","和热红酒一模一样的满屋肉桂橙香！炖过后的热苹果汁带着一点点蔓越莓或柠檬的酸度收尾，…",5,"#b85c1e","",0,0,0,1,0,["orange_slice","cinnamon"],[["jc","#c93226","鲜果汁"],["fo","#f28524","鲜橙"],["sp","#a85a2a","香料/姜"],["fm","#f2d646","鲜柠檬"]],"phgs"],["hot-honey-ginger-lemon","Hot Honey Ginger Lemon","热蜂蜜姜汁柠檬饮","无酒精特调",1,1,1,"零酒精","33003","姜汁自带恰到好处的微辛暖喉感，代替了威士忌的灼热，蜂蜜和鲜柠檬则保持温柔酸甜，喝完…",5,"#e6b843","",0,0,0,1,0,["lemon_slice","ginger"],[["sp","#a85a2a","香料/姜"],["sy","#e5a632","蜂蜜/糖浆"],["fm","#f2d646","鲜柠檬"],["sc","#c5eaf4","气泡/热水"]],"phgs"],["bitter-citrus-tonic-spritz","Bitter Citrus Tonic Spritz","微苦柑橘汤力气泡","无酒精特调",1,1,0,"零酒精","22304","红茶的涩感结构＋汤力水的奎宁苦韵＋红西柚皮果苦三重合力，彻底摆脱“无酒精饮料等于儿…",4,"#d65242","",1,0,1,0,0,["orange_peel"],[["ct","#3a2218","茶/浓缩咖啡"],["fo","#ee6e74","粉红西柚"],["fm","#f2d646","鲜柠檬"],["sy","#e5a632","蜂蜜/糖浆"],["sc","#c5eaf4","气泡/热水"]],"pibgs"],["cucumber-basil-fizz","Cucumber Basil Fizz","黄瓜罗勒气泡","无酒精特调",1,1,0,"零酒精","23005","闻起来就像刚摘完新鲜罗勒走过切开脆黄瓜的菜园，冰凉气泡裹着青柠酸与绿叶香气，极其解…",2,"#b9e6a8","",1,0,1,0,0,["cucumber","mint"],[["hb","#6ec968","鲜黄瓜"],["hb","#48b058","新鲜香草"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"],["sc","#c5eaf4","气泡/热水"]],"mpiktgs"],["espresso-tonic","Espresso Tonic","浓缩咖啡汤力","无酒精特调",1,1,0,"零酒精","12304","冰镇汤力水带着奎宁微苦柑橘调，遇上酸甜水果感的浓缩咖啡后，泡沫丰富绵密，比冰美式多…",2,"#d4e6ea","#331b11",1,0,1,0,0,["orange_peel"],[["sc","#c5eaf4","气泡/热水"],["ct","#3a2218","茶/浓缩咖啡"],["fm","#f2d646","鲜柠檬"]],"pibfgs"],["shirley-temple","Shirley Temple","秀兰·邓波儿","无酒精特调",1,1,0,"零酒精","42004","宝石红缓缓在金黄气泡里化开，鲜柠檬的酸刚好切掉过甜感，姜汁汽水带着淡淡暖香，谁喝都…",2,"#e64a5b","",1,0,1,0,0,["cherry","orange_slice"],[["sy","#c92b3f","蜂蜜/糖浆"],["fm","#f2d646","鲜柠檬"],["sp","#a85a2a","香料/姜"]],"pibgs"],["virgin-mary","Virgin Mary","无酒精血腥玛丽","无酒精特调",1,1,0,"零酒精","03003","比起含酒精原版更干净顺口，咸、鲜、酸、辣一股脑唤醒味蕾，当早餐配菜吃也毫无违和感",2,"#c93122","",1,0,0,0,0,["celery","lemon_slice"],[["jc","#c93226","鲜果汁"],["fm","#f2d646","鲜柠檬"]],"piogs"]];
+    const B2 = [["speak-low","Speak Low","轻语（抹茶雪莉朗姆）","朗姆酒类",2,0,0,"高","30242","翠绿深邃如茶道抹茶碗，入口先是柔和的抹茶清苦与柚子清香，随后 PX 雪莉的葡萄干太…",1,"#457b39","",2,0,0,0,0,["lemon_peel"],[["br","#e6eef0","白朗姆"],["br","#783518","陈年朗姆"],["bw","#9c4b1c","雪莉酒"],["ct","#46893a","茶/浓缩咖啡"]],"piktgs"],["maid-in-cuba","Maid in Cuba","古巴少女","朗姆酒类",2,0,0,"中","23135","新鲜黄瓜和薄荷带来清脆汁水感，杯壁那一抹极淡的苦艾酒茴香像隐形香水一样把青柠朗姆的…",0,"#c9e7b0","",0,0,1,0,0,["mint","cucumber"],[["br","#e6eef0","白朗姆"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"],["hb","#48b058","新鲜香草"],["hb","#6ec968","鲜黄瓜"],["bl","#d99d3b","风味利口酒"]],"nmpiktgs"],["venceremos","Venceremos","必胜（芝麻菠萝椰香）","朗姆酒类",2,0,0,"中","32034","本以为是厚重甜腻的椰林飘香，结果新鲜黄瓜汁把热带果甜瞬间变得水灵通透，最后那一滴烤…",1,"#d5e8a6","",1,0,0,0,0,["pineapple"],[["br","#e6eef0","白朗姆"],["bl","#d99d3b","风味利口酒"],["jc","#e8c448","鲜果汁"],["hb","#6ec968","鲜黄瓜"],["fl","#76c945","鲜青柠"]],"piktgs"],["diced-pineapple-cocktail","Diced Pineapple Cocktail","凤梨吟酿","金酒类",2,0,0,"中","33134","清酒淡淡的米香与旨味圆润地托住酸甜鲜菠萝和柑橘金酒，一丝海盐与苦艾酒尾韵让整杯酒鲜…",1,"#eed05c","",1,0,0,0,0,["pineapple"],[["bt","#c5e4ec","金酒"],["jc","#e8c448","鲜果汁"],["fl","#76c945","鲜青柠"],["bl","#d99d3b","风味利口酒"]],"npiktgs"],["spicy-fifty","Spicy Fifty","辛辣五十","伏特加类",2,0,0,"中高","33033","入口先是接骨木花的轻盈花香、香草与蜂蜜的柔甜，三秒后红辣椒温热的灼辣感从喉咙一路升…",3,"#e8dd98","",0,0,0,0,0,["chili"],[["bt","#e6f2f6","伏特加"],["bl","#d99d3b","风味利口酒"],["fl","#76c945","鲜青柠"],["sy","#e5a632","蜂蜜/糖浆"],["sp","#a85a2a","香料/姜"]],"mpiktgs"],["ve-n-to","Ve.n.to","威尼托之风","白兰地与利口酒基类",2,0,0,"中","33033","洋甘菊恬静的草本花香与蜂蜜完全抚平了格拉帕原本的凛冽，酸甜柔和得像阿尔卑斯山谷吹过…",1,"#e8d174","",1,1,0,0,0,["lemon_peel"],[["br","#b65e20","白兰地"],["fm","#f2d646","鲜柠檬"],["sy","#e5a632","蜂蜜/糖浆"],["bl","#d99d3b","风味利口酒"],["eg","#f6f2e8","蛋白"]],"pdiktgs"],["illegal","Illegal","非法者","龙舌兰与梅斯卡尔类",2,0,0,"高","24143","梅斯卡尔的木烟撞上牙买加高酯朗姆的熟香蕉风味，再被丁香青柠味的法勒南串联起来，桀骜…",0,"#e2e2b6","",0,1,0,0,0,["lime_wheel"],[["br","#d2d9c6","梅斯卡尔"],["br","#783518","陈年朗姆"],["sy","#ebe6d8","蜂蜜/糖浆"],["bl","#9c3058","风味利口酒"],["fl","#76c945","鲜青柠"],["eg","#f6f2e8","蛋白"]],"piktgs"],["chartreuse-swizzle","Chartreuse Swizzle","查特碎冰搅","热带与提基",2,0,0,"中高","33244","很难想象 55 度极烈草药酒配上菠萝汁和满杯碎冰后，竟能喝出绿宝石般清新凉爽的夏日…",2,"#94cc44","",3,0,0,0,0,["mint","nutmeg"],[["bl","#85c23b","查特酒"],["jc","#e8c448","鲜果汁"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"]],"piwgs"],["trinidad-sour","Trinidad Sour","特立尼达酸","现代经典",2,0,0,"中高","33342","明明倒进去了平时用来滴几滴的整整一两苦精，却因为烤杏仁糖浆和鲜柠檬的魔术，喝起来像…",0,"#9e2924","",0,2,0,0,0,["lemon_peel"],[["bi","#9a2a1e","苦精"],["sy","#ebe6d8","蜂蜜/糖浆"],["fm","#f2d646","鲜柠檬"],["bs","#c97426","威士忌"]],"piktgs"],["tipperary","Tipperary","蒂珀雷里","威士忌类",2,0,0,"高","20241","爱尔兰威士忌顺滑的麦芽甜感与绿查特奔放的百草辛香在甜味美思里拥抱，温柔起手、草本回…",0,"#9d4520","",0,0,0,0,0,["orange_peel"],[["bs","#c97426","威士忌"],["bw","#852222","甜味美思"],["bl","#85c23b","查特酒"],["bi","#9a2a1e","苦精"]],"pirtgs"],["suffering-bastard","Suffering Bastard","受难混蛋","金酒类",2,0,0,"中","22134","干邑的果干圆润与金酒杜松子做双引擎，撞上辣口姜汁啤酒和芳香苦精，比普通骡子立体得多…",2,"#c87a32","",1,0,1,0,0,["mint","orange_slice"],[["br","#b65e20","白兰地"],["bt","#c5e4ec","金酒"],["fl","#76c945","鲜青柠"],["bi","#9a2a1e","苦精"],["sp","#a85a2a","香料/姜"]],"piktgs"],["fernandito","Fernandito","费尔南迪托（草本可乐）","气泡与低度开胃",2,0,0,"中低","30424","单喝苦到皱眉的薄荷草药酒，一碰到冰可乐的焦糖甜和气泡竟瞬间变身清爽上头的“冰镇高级…",2,"#2e1a14","",1,0,1,0,0,[],[["bl","#4a2418","风味利口酒"],["sc","#3c1d12","气泡/热水"]],"pibs"],["french-martini","French Martini","法式马天尼","伏特加类",2,0,0,"中","42023","摇出如拿铁般细腻的粉金泡沫，入口全是熟菠萝的果甜与黑树莓的优雅浆果香，毫无酒精棱角",3,"#cf436d","",0,2,0,0,0,["lemon_peel"],[["bt","#e6f2f6","伏特加"],["bl","#9c3058","风味利口酒"],["jc","#e8c448","鲜果汁"]],"piktgs"],["yellow-bird","Yellow Bird","黄鸟","朗姆酒类",2,0,0,"中","33033","明快的淡金色，青柠与橙皮的亮酸裹着 Galliano 独特的香草甘草甜，像加勒比午…",0,"#f2cf46","",0,0,0,0,0,["lime_wheel"],[["br","#e6eef0","白朗姆"],["bl","#d99d3b","风味利口酒"],["bl","#e8d6b2","橙味利口酒"],["fl","#76c945","鲜青柠"]],"piktgs"],["barracuda","Barracuda","梭鱼","气泡与低度开胃",2,0,0,"中低","42024","菠萝汁和香草利口酒被细腻起泡酒瞬间托得轻盈起来，明亮华丽又不会太醉",6,"#f0c94a","",0,0,1,0,0,["pineapple"],[["br","#e6eef0","白朗姆"],["bl","#d99d3b","风味利口酒"],["jc","#e8c448","鲜果汁"],["fl","#76c945","鲜青柠"],["bw","#e8dc88","起泡酒"]],"piktgs"],["bramble","Bramble","黑莓荆棘","金酒类",2,0,0,"中","33034","像把英国秋天树篱里的熟黑莓浇在了鲜榨金酒柠檬碎冰上——前几口清亮爽酸，越往下喝黑莓…",1,"#e8e3aa","#6b1b4e",3,0,0,0,0,["berry","lemon_slice"],[["bt","#c5e4ec","金酒"],["fm","#f2d646","鲜柠檬"],["sy","#ebe6d8","蜂蜜/糖浆"],["bl","#9c3058","风味利口酒"]],"piktfgs"],["russian-spring-punch","Russian Spring Punch","俄式春日潘趣","气泡与低度开胃",2,0,0,"低中","33025","酸甜饱满的黑加仑浆果在鲜柠檬和干起泡酒的拉扯下清亮活泼，几乎喝不出伏特加的酒劲，满…",2,"#b42b52","",1,0,1,0,0,["berry","lemon_slice"],[["bt","#e6f2f6","伏特加"],["fm","#f2d646","鲜柠檬"],["bl","#9c3058","风味利口酒"],["sy","#ebe6d8","蜂蜜/糖浆"],["bw","#e8dc88","起泡酒"]],"piktgs"],["select-spritz","Select Spritz","威尼斯原味斯普里茨","气泡与低度开胃",2,0,0,"低","21214","刚好卡在 Aperol 的甜与 Campari 的烈苦正中间——三十种草药带出微苦…",4,"#d42a32","",1,0,1,0,0,["olive"],[["bw","#e8dc88","起泡酒"],["bl","#d42628","金巴利"],["sc","#c5eaf4","气泡/热水"]],"pibgs"],["cardinale","Cardinale","红衣主教","金酒类",2,0,0,"高","10342","比内格罗尼干爽锐利得多！干味美思的清冽草香把金巴利托成一抹剔透的绯红，几乎无甜腻残…",0,"#d8383c","",0,0,0,0,0,["lemon_peel"],[["bt","#c5e4ec","金酒"],["bw","#dfe2b0","味美思"],["bl","#d42628","金巴利"]],"pirtgs"],["negroni-sbagliato","Negroni Sbagliato","错误内格罗尼","气泡与低度开胃",2,0,0,"低中","21324","起泡酒细腻的果香气泡把内格罗尼原本沉重的烈酒骨架吹得轻盈飘逸，苦甜草本瞬间变得轻松…",1,"#d62d28","",2,0,1,0,0,["orange_slice"],[["bw","#e8dc88","起泡酒"],["bl","#d42628","金巴利"],["bw","#852222","甜味美思"]],"pibgs"],["olive-oil-sour","Olive Oil Sour","橄榄油酸","威士忌类",2,0,0,"中","33032","完全不是想象中的油腻！特级初榨橄榄油经蛋白乳化后变成不可思议的青草果香天鹅绒质感，…",0,"#deb654","",0,1,0,0,0,["nutmeg"],[["bs","#c97426","威士忌"],["br","#b65e20","白兰地"],["bw","#9c4b1c","雪莉酒"],["sy","#e5a632","蜂蜜/糖浆"],["fm","#f2d646","鲜柠檬"],["ct","#3a2218","茶/浓缩咖啡"]],"pdiktgs"],["50-50-sour","50/50 Sour","港式鸳鸯酸","金酒类",2,0,0,"中","33133","佛手柑伯爵红茶香与浅烘果酸咖啡香在金酒骨架里平分秋色，入口是云朵般细腻泡沫和明亮柑…",0,"#b37338","",0,3,0,0,0,[],[["ct","#3a2218","茶/浓缩咖啡"],["fm","#f2d646","鲜柠檬"],["sy","#ebe6d8","蜂蜜/糖浆"]],"pdikts"],["la-paloma-de-oaxaca","La Paloma de Oaxaca","瓦哈卡帕洛玛","龙舌兰与梅斯卡尔类",2,0,0,"中","23135","一入口先沾到杯沿微咸微辛的瓦哈卡香料盐，接着粉红西柚气泡炸开，尾调留着梅斯卡尔干净…",2,"#ec7e84","",1,0,1,0,1,["grapefruit"],[["br","#e8e3be","龙舌兰"],["br","#d2d9c6","梅斯卡尔"],["fl","#76c945","鲜青柠"],["fo","#ee6e74","粉红西柚"]],"cpibgs"],["shunga","Shunga","春画（烧酒黄瓜罗勒）","现代经典",2,0,0,"中低","23125","烧酒轻盈洁净的酒体把鲜西柚、黄瓜罗勒酸甜果醋和极轻一缕苦艾酒茴香托得通透明亮，像走…",0,"#c6e09e","",0,0,0,0,0,["mint"],[["bw","#e4e8d2","日式酒基"],["fo","#ee6e74","粉红西柚"],["hb","#48b058","新鲜香草"],["bl","#d99d3b","风味利口酒"]],"npiktgs"],["the-connaught-martini","The Connaught Martini","康诺特推车马天尼","金酒类",2,0,0,"极高","00153","冷到发颤的清澈酒液里，仅靠杯底三滴佛手柑或豆蔻苦精就点亮了整杯马天尼的呼吸感，凌厉…",3,"#d9f0f7","",0,0,0,0,0,["lemon_peel"],[["fo","#f28524","鲜橙"],["bw","#dfe2b0","味美思"],["bi","#9a2a1e","苦精"]],"pirtgs"],["garibaldi","Garibaldi","加里波第（云朵橙汁版）","气泡与低度开胃",2,0,0,"低","32314","高速离心打入空气后的鲜橙汁像云朵一样蓬松绵密，把金巴利的烈苦化成了极其轻盈的甜苦红…",2,"#ec5226","",1,5,0,0,0,["orange_slice"],[["bl","#d42628","金巴利"],["fo","#f28524","鲜橙"]],"pibgs"],["bentons-old-fashioned","Benton's Old Fashioned","培根油洗古典","威士忌类",2,0,0,"高","20241","入口完全没有一丝油感，而是清澈透亮的琥珀酒液带着烟熏培根的咸鲜焦香、枫糖浆的木质甜…",1,"#ba5c1e","",2,0,0,0,0,["orange_peel"],[["bs","#c97426","威士忌"],["sy","#e5a632","蜂蜜/糖浆"],["bi","#9a2a1e","苦精"]],"pirtgs"],["oaxaca-old-fashioned","Oaxaca Old Fashioned","瓦哈卡古典","龙舌兰与梅斯卡尔类",2,0,0,"高","20241","微陈龙舌兰的香草橡木做大盘，四分之一梅斯卡尔只在背后点出一丝恰到好处的柴火烟熏，炙…",1,"#c97422","",2,0,0,0,0,["orange_peel"],[["br","#e8e3be","龙舌兰"],["br","#d2d9c6","梅斯卡尔"],["bi","#9a2a1e","苦精"]],"pirtgs"],["kingston-negroni","Kingston Negroni","金斯顿内格罗尼","朗姆酒类",2,0,0,"高","20441","牙买加朗姆独有的熟香蕉、凤梨发酵酯香把金巴利的烈苦推得极其奔放热情，比原版多了几分…",1,"#b3241f","",2,0,0,0,0,["orange_peel"],[["br","#783518","陈年朗姆"],["bl","#d42628","金巴利"],["bw","#852222","甜味美思"]],"pirtgs"],["division-bell","Division Bell","分裂之钟","龙舌兰与梅斯卡尔类",2,0,0,"中高","23243","通透的日落珊瑚色，梅斯卡尔的木烟被 Aperol 橘甜与黑樱桃坚果韵包裹得温柔明亮…",0,"#ec6d4e","",0,0,0,0,0,["grapefruit"],[["br","#d2d9c6","梅斯卡尔"],["bl","#f26b21","阿佩罗"],["bl","#9c3058","风味利口酒"],["fl","#76c945","鲜青柠"]],"piktgs"],["gin-basil-smash","Gin Basil Smash","金酒罗勒碎","金酒类",2,0,0,"中","24035","翠绿得像刚修剪完的夏日草坪！甜罗勒饱满的青草辛香裹着柠檬酸和金酒松香，喝完整个口腔…",1,"#58b842","",1,0,0,0,0,["mint"],[["bt","#c5e4ec","金酒"],["fm","#f2d646","鲜柠檬"],["sy","#ebe6d8","蜂蜜/糖浆"],["hb","#48b058","新鲜香草"]],"mpiktgs"],["earl-grey-marteani","Earl Grey MarTEAni","伯爵茶马天尼","金酒类",2,0,0,"中","33133","一凑近杯口就是极其治愈的佛手柑伯爵茶香，蛋白泡沫让酸甜茶酒像一杯带微醺感的冰镇英式…",0,"#c9853b","",0,1,0,0,0,["lemon_peel"],[["bt","#c5e4ec","金酒"],["fm","#f2d646","鲜柠檬"],["sy","#ebe6d8","蜂蜜/糖浆"],["eg","#f6f2e8","蛋白"]],"pdiktgs"],["old-cuban","Old Cuban","老古巴","朗姆酒类",2,0,0,"中","33134","陈年朗姆的焦糖暖感与香槟细密气泡一起托起青柠和薄荷，既有莫吉托的清新又有香槟的华丽…",0,"#d8a852","",0,0,1,0,0,["mint"],[["br","#783518","陈年朗姆"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"],["hb","#48b058","新鲜香草"],["bi","#9a2a1e","苦精"],["bw","#e8dc88","起泡酒"]],"mpiktgs"],["enzoni","Enzoni","恩佐尼（青提金巴利）","金酒类",2,0,0,"中","33234","新鲜青提清脆的果汁甜与柠檬酸把金巴利驯服得极其水灵多汁，既保留了内格罗尼家族的迷人…",1,"#dc4b42","",1,0,0,0,0,["berry"],[["bl","#d42628","金巴利"],["fm","#f2d646","鲜柠檬"],["sy","#ebe6d8","蜂蜜/糖浆"]],"mpiktgs"],["gordons-cup","Gordon's Cup","戈登杯（盐胡椒青瓜金）","金酒类",2,0,0,"中","23035","闻起来带着现磨黑胡椒的辛香与脆黄瓜清气，一小撮海盐把青柠和金酒的甜鲜彻底唤醒，爽脆…",1,"#c5e4a4","",1,0,0,0,0,["cucumber","lime_wedge"],[["bt","#c5e4ec","金酒"],["hb","#6ec968","鲜黄瓜"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"]],"mpiktgs"],["irish-maid","Irish Maid","爱尔兰少女","威士忌类",2,0,0,"中","33034","顺滑的爱尔兰威士忌裹进接骨木花白花香和鲜脆黄瓜汁里，清亮温柔、毫无厚重威士忌压力，…",1,"#d6e096","",2,0,0,0,0,["cucumber"],[["bs","#c97426","威士忌"],["bl","#d99d3b","风味利口酒"],["fm","#f2d646","鲜柠檬"],["sy","#ebe6d8","蜂蜜/糖浆"],["hb","#6ec968","鲜黄瓜"]],"mpiktgs"],["black-manhattan","Black Manhattan","黑曼哈顿","威士忌类",2,0,0,"高","20341","色泽深如黑曜石，西西里 Averna 带来甘草、焦糖可乐与苦橙皮的厚重甜苦，托住黑…",0,"#451814","",0,0,0,0,0,["cherry"],[["bs","#c97426","威士忌"],["bl","#d99d3b","风味利口酒"],["bi","#9a2a1e","苦精"],["bl","#e8d6b2","橙味利口酒"]],"pirtgs"],["white-negroni","White Negroni","白色内格罗尼","金酒类",2,0,0,"高","20342","清透的淡金色酒液，没有金巴利的甜橘感，而是法国高山龙胆根的泥土青草清苦搭配利莱白的…",1,"#e8d558","",2,0,0,0,0,["lemon_peel"],[["bt","#c5e4ec","金酒"],["bl","#d99d3b","风味利口酒"],["bw","#dfe2b0","味美思"]],"pirtgs"],["hanky-panky","Hanky Panky","鬼把戏","金酒类",2,0,0,"高","20342","入口是金酒与甜味美思的丝滑甜香，吞下瞬间那一点 Fernet-Branca 突然在…",0,"#7b2218","",0,0,0,0,0,["orange_peel"],[["bw","#852222","甜味美思"],["bl","#4a2418","风味利口酒"]],"pirtgs"],["corpse-reviver-2","Corpse Reviver #2","醒尸二号","金酒类",2,0,0,"中高","24134","像一道透亮冰冷的柑橘闪电，柠檬与橙酒的锐利酸甜被利莱白柔化，杯壁极淡的苦艾酒让整杯…",0,"#e4e8b8","",0,0,0,0,0,["cherry"],[["bl","#e8d6b2","橙味利口酒"],["bw","#dfe2b0","味美思"],["fm","#f2d646","鲜柠檬"],["bl","#d99d3b","风味利口酒"]],"npiktgs"],["white-lady","White Lady","白色佳人","金酒类",2,0,0,"中高","24034","洁白优雅的一层细密泡沫下，伦敦干金的冷冽杜松子与君度白橙皮油、鲜柠檬酸交织出极度干…",0,"#edf0dc","",0,1,0,0,0,["lemon_peel"],[["bl","#e8d6b2","橙味利口酒"],["fm","#f2d646","鲜柠檬"],["eg","#f6f2e8","蛋白"]],"pdiktgs"],["singapore-sling","Singapore Sling","新加坡司令","金酒类",2,0,0,"中低","42124","表面顶着厚厚一层菠萝泡沫，喝起来樱桃果甜、草本微香和热带酸甜层层展开，清爽得像站在…",7,"#dd465b","",1,2,0,0,0,["pineapple","cherry"],[["bt","#c5e4ec","金酒"],["br","#b65e20","白兰地"],["bl","#e8d6b2","橙味利口酒"],["bl","#d99d3b","风味利口酒"],["jc","#e8c448","鲜果汁"],["fl","#76c945","鲜青柠"]],"piktgs"],["painkiller","Painkiller","止痛药","热带与提基",2,0,0,"中","42032","因为加了鲜橙汁、更深沉的陈年朗姆和大量现磨肉豆蔻，它比普通椰林飘香香浓立体得多，每…",7,"#e7b95e","",3,0,0,0,0,["pineapple","nutmeg"],[["br","#783518","陈年朗姆"],["jc","#e8c448","鲜果汁"],["fo","#f28524","鲜橙"],["cr","#f4eedc","奶油/油脂"],["sp","#a85a2a","香料/姜"]],"piktgs"],["batanga","Batanga","巴坦加（盐边青柠龙舌兰可乐）","龙舌兰与梅斯卡尔类",2,0,0,"中低","32025","海盐和鲜青柠像施了魔法一样瞬间切开可乐的甜腻，把龙舌兰的植物香气托得清爽无比，接地…",2,"#3c1c12","",1,0,1,0,1,["lime_wedge"],[["br","#e8e3be","龙舌兰"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"]],"cpibgs"],["greenpoint","Greenpoint","绿点","威士忌类",2,0,0,"高","20241","黄查特柔滑的藏红花蜂蜜草药香把黑麦威士忌和甜味美思融出一种金黄丝绸般的深邃甜辣，极…",0,"#b4601f","",0,0,0,0,0,["lemon_peel"],[["bs","#c97426","威士忌"],["bl","#e5c83c","查特酒"],["bw","#852222","甜味美思"],["bl","#e8d6b2","橙味利口酒"]],"pirtgs"],["final-ward","Final Ward","最终遗言","威士忌类",2,0,0,"中高","23343","把青柠和金酒双双换成柠檬与辛辣黑麦后，整杯四等分变得更饱满深沉，药草、樱桃核与胡椒…",0,"#b5c654","",0,0,0,0,0,["lemon_peel"],[["bs","#c97426","威士忌"],["bl","#85c23b","查特酒"],["bl","#9c3058","风味利口酒"],["fm","#f2d646","鲜柠檬"]],"piktgs"],["industry-sour","Industry Sour","行业酸（调酒师的深夜酒）","现代经典",2,0,0,"中","33434","两瓶酒吧圈最狂野的药草酒直接对撞，被足量青柠和糖浆奇异地调和出冰凉薄荷草本酸甜，喝…",0,"#6f9c3e","",0,0,0,0,0,["lime_wheel"],[["bl","#85c23b","查特酒"],["bl","#4a2418","风味利口酒"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"]],"piktgs"],["siesta","Siesta","午休（西柚金巴利龙舌兰）","龙舌兰与梅斯卡尔类",2,0,0,"中","23234","明媚的珊瑚粉色，粉红西柚和少量金巴利联手放大了银龙舌兰的植物清新，微苦微酸、干脆利…",0,"#e86368","",0,0,0,0,0,["grapefruit"],[["br","#e8e3be","龙舌兰"],["bl","#d42628","金巴利"],["fo","#ee6e74","粉红西柚"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"]],"piktgs"],["little-italy","Little Italy","小意大利","威士忌类",2,0,0,"高","20341","洋蓟利口酒 Cynar 带来独特的焦糖黑茶与草根微苦，把黑麦威士忌和红味美思衬托得…",0,"#6f2118","",0,0,0,0,0,["cherry"],[["bs","#c97426","威士忌"],["bw","#852222","甜味美思"],["bl","#d99d3b","风味利口酒"]],"pirtgs"],["left-hand","Left Hand","左手（可可苦精花花公子）","威士忌类",2,0,0,"高","20341","波本、金巴利和甜味美思在无冰鸡尾酒杯里显得极度丝滑，那两滴可可苦精让收尾飘出高级黑…",0,"#94211c","",0,0,0,0,0,["cherry"],[["bs","#c97426","威士忌"],["bl","#d42628","金巴利"],["bw","#852222","甜味美思"],["bi","#9a2a1e","苦精"]],"pirtgs"],["japanese-slipper","Japanese Slipper","日式拖鞋","白兰地与利口酒基类",2,0,0,"中低","43024","通透荧光绿得像夏夜霓虹，入口是饱满的日式夕张蜜瓜甜香，随即被鲜柠檬汁和君度橙皮利落…",0,"#5ad65a","",0,0,0,0,0,["cherry"],[["bl","#58d658","蜜多丽"],["bl","#e8d6b2","橙味利口酒"],["fm","#f2d646","鲜柠檬"]],"piktgs"],["midori-sour","Midori Sour","蜜多丽酸","气泡与低度开胃",2,0,0,"低","43015","鲜双柠的酸度彻底救活了哈密瓜利口酒的甜，加上气泡水后清爽活泼，是酒吧新手极难踩雷的…",2,"#62de60","",1,0,1,0,0,["lemon_slice","cherry"],[["bl","#58d658","蜜多丽"],["bt","#e6f2f6","伏特加"],["fl","#76c945","鲜青柠"],["fm","#f2d646","鲜柠檬"],["sc","#c5eaf4","气泡/热水"]],"piktgs"],["yuzu-gin-fizz","Yuzu Gin Fizz","柚子金菲士","金酒类",2,0,0,"中低","24025","日本香柚自带介于橘皮、青柠和白花之间的通透香气，融进雪白细腻的气泡泡沫里，喝起来清…",2,"#eef0a8","",0,1,1,0,0,["lemon_peel"],[["bt","#c5e4ec","金酒"],["fm","#f2d646","鲜柠檬"],["sy","#ebe6d8","蜂蜜/糖浆"],["eg","#f6f2e8","蛋白"],["sc","#c5eaf4","气泡/热水"]],"pdiktgs"],["umeshu-sonic","Umeshu Sonic","梅酒苏打汤力（梅酒索尼克）","气泡与低度开胃",2,0,0,"低","32115","单纯兑苏打水容易寡淡，单纯兑汤力水又略甜——各兑一半的 Sonic 魔法刚好用一丁…",2,"#dfb058","",1,0,1,0,0,["lime_wedge"],[["bw","#e4e8d2","日式酒基"],["sc","#c5eaf4","气泡/热水"]],"pibgs"],["sakura-martini","Sakura Martini","樱花马天尼","金酒类",2,0,0,"高","10043","清酒柔和的米甜果香驯服了传统干马天尼的凌厉，杯底缓缓舒展的盐渍樱花释出一丝微妙咸鲜…",3,"#f4dde4","",0,0,0,0,0,["cherry"],[["bt","#c5e4ec","金酒"],["bw","#e4e8d2","日式酒基"],["bw","#dfe2b0","味美思"]],"pirtgs"],["oolong-highball","Oolong Highball","乌龙茶威士忌嗨棒","威士忌类",2,0,0,"中低","00125","完全零糖零甜腻！炭焙乌龙的岩韵烤茶香与威士忌的橡木麦芽天作之合，强气泡一路冲刷口腔…",2,"#b86b24","",1,0,1,0,0,["lemon_peel"],[["bs","#c97426","威士忌"],["sy","#ebe6d8","蜂蜜/糖浆"],["sc","#c5eaf4","气泡/热水"]],"pibgs"],["oolong-old-fashioned","Oolong Old Fashioned","乌龙茶古典","威士忌类",2,0,0,"高","20241","入口像喝下一杯带着琥珀酒劲的冰萃岩茶，炭火焙茶的干香、木桶香草与橙皮精油在舌尖拉出…",1,"#9c4e18","",2,0,0,0,0,["orange_peel"],[["bs","#c97426","威士忌"],["sy","#e5a632","蜂蜜/糖浆"],["bl","#e8d6b2","橙味利口酒"]],"pirtgs"],["jasmine-gin-tonic","Jasmine Gin Tonic","茉莉花茶金汤力","金酒类",2,0,0,"中低","12125","杜松子松香一碰上清雅的茉莉绿茶花香，整杯金汤力像瞬间飘进了江南晚春的茶园，清爽灵动…",2,"#e6ecc4","",1,0,1,0,0,["lime_wedge"],[["bt","#c5e4ec","金酒"],["sc","#c5eaf4","气泡/热水"],["fl","#76c945","鲜青柠"]],"pibgs"],["osmanthus-whiskey-sour","Osmanthus Whiskey Sour","桂花威士忌酸","威士忌类",2,0,0,"中","33033","绵密泡沫上飘着点点金桂，一入口就是熟悉的江南糖桂花甜香裹着波本焦糖与明亮柠檬酸，温…",1,"#e5a630","",1,1,0,0,0,["nutmeg"],[["bs","#c97426","威士忌"],["fm","#f2d646","鲜柠檬"],["sy","#e5a632","蜂蜜/糖浆"],["eg","#f6f2e8","蛋白"]],"pdiktgs"],["lychee-martini","Lychee Martini","荔枝马天尼","伏特加类",2,0,0,"中","42024","通透乳白如冰荔枝汁，入口先是饱满清甜的熟荔枝果香，一点点青柠酸收住甜腻，清润优雅、…",3,"#f2ece2","",0,0,0,0,0,["cherry"],[["bt","#e6f2f6","伏特加"],["bl","#d99d3b","风味利口酒"],["sy","#ebe6d8","蜂蜜/糖浆"],["bw","#dfe2b0","味美思"],["fl","#76c945","鲜青柠"]],"piktgs"],["caipirinha","Caipirinha","凯匹林纳","朗姆酒类",2,0,0,"中","34035","鲜榨甘蔗发酵的卡莎萨带着蓬勃的青草与甘蔗香气，混着现捣青柠皮油和满杯碎冰，粗犷直接…",1,"#d8ebbc","",3,0,0,0,0,["lime_wedge"],[["br","#e6eef0","白朗姆"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"]],"mpibgs"],["rabo-de-galo","Rabo de Galo","公鸡尾","朗姆酒类",2,0,0,"高","20341","卡莎萨独特的甘蔗清甜野性与红味美思、Cynar 的草根苦甜完美交融，烈感扎实却带着…",1,"#7b261c","",1,0,0,0,0,["orange_peel"],[["br","#e6eef0","白朗姆"],["bw","#852222","甜味美思"],["bi","#9a2a1e","苦精"]],"pibgs"],["pisco-sour","Pisco Sour","皮斯科酸","白兰地与利口酒基类",2,0,0,"中","34034","未过橡木桶的皮斯科保留了鲜葡萄花果清香，顶着厚厚一层云朵蛋白霜，凑近先闻到几滴安高…",0,"#e9ecc0","",0,1,0,0,0,["nutmeg"],[["br","#b65e20","白兰地"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"],["eg","#f6f2e8","蛋白"],["bi","#9a2a1e","苦精"]],"pdiktgs"],["chilcano","Chilcano","奇尔卡诺","白兰地与利口酒基类",2,0,0,"中低","22125","就像把莫斯科骡子里的伏特加换成了带葡萄花香的皮斯科，再加上两滴苦精提香，比普通姜汁…",2,"#e5ce82","",1,0,1,0,0,["lime_wheel"],[["br","#b65e20","白兰地"],["fl","#76c945","鲜青柠"],["bi","#9a2a1e","苦精"],["sp","#a85a2a","香料/姜"]],"pibgs"],["carajillo","Carajillo","墨西哥卡拉希约（43号冰咖啡）","白兰地与利口酒基类",2,0,0,"中低","40222","完全没加一滴奶油，却靠热浓缩与 43 号利口酒猛摇出丝绒般厚厚的焦糖奶泡感，满嘴都…",1,"#452315","",1,3,0,0,0,["coffee_bean"],[["bl","#d99d3b","风味利口酒"],["ct","#3a2218","茶/浓缩咖啡"]],"piktgs"],["canchanchara","Canchánchara","坎钱查拉","朗姆酒类",2,0,0,"中","33034","天然花蜜把青柠的锐利酸柔化得极其舒服，喝起来比加白糖的代基里更圆润接地气，甚至热喝…",5,"#d89c3c","",3,0,0,0,0,["lime_wedge"],[["br","#e6eef0","白朗姆"],["fl","#76c945","鲜青柠"],["sy","#e5a632","蜂蜜/糖浆"]],"pibgs"],["ti-punch","Ti' Punch","小潘趣","朗姆酒类",2,0,0,"极高","11053","农业朗姆自带惊艳的青草、白胡椒和鲜甘蔗香气，几滴青柠皮油和一丝蔗糖就把它推到极致，…",1,"#e6eac8","",0,0,0,0,0,["lime_wheel"],[["br","#e6eef0","白朗姆"],["fl","#76c945","鲜青柠"]],"mpbgs"],["el-presidente","El Presidente","总统","朗姆酒类",2,0,0,"高","20142","浅浅的琥珀粉橘色像哈瓦那老城的夕阳，白味美思的柑橘花香与古巴朗姆的干爽木调相得益彰…",0,"#e07e52","",0,0,0,0,0,["orange_peel"],[["br","#783518","陈年朗姆"],["bw","#dfe2b0","味美思"],["bl","#e8d6b2","橙味利口酒"],["sy","#c92b3f","蜂蜜/糖浆"]],"pirtgs"],["queens-park-swizzle","Queen's Park Swizzle","皇后公园碎冰搅","朗姆酒类",2,0,0,"中","33234","视觉上是迷人的红绿分层，凑近先闻到薄荷与安高天娜的肉桂丁香，喝下去是黑糖陈年朗姆与…",2,"#ba7232","#7a1f16",3,0,0,0,0,["mint"],[["br","#783518","陈年朗姆"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"],["hb","#48b058","新鲜香草"],["bi","#9a2a1e","苦精"]],"mpiwfgs"],["coquito","Coquito","波多黎各椰奶圣诞酒","暖饮与节气热调",2,0,0,"中","50021","比传统蛋酒更丝滑讨喜——完全不放鸡蛋，全靠椰浆、炼乳和肉桂肉豆蔻调出浓郁香甜的云朵…",1,"#f1e6cf","",0,4,0,0,0,["cinnamon"],[["br","#e6eef0","白朗姆"],["cr","#f4eedc","奶油/油脂"],["sp","#a85a2a","香料/姜"]],"piktgs"],["vesper","Vesper","维斯帕（007马天尼）","金酒类",2,0,0,"极高","10153","伏特加柔化了金酒的尖锐，利莱白带入极轻一抹柑橘花香，冷冽锋利、后劲惊人",3,"#e0eff2","",0,0,0,0,0,["lemon_peel"],[["bt","#e6f2f6","伏特加"],["bw","#dfe2b0","味美思"]],"piktgs"],["martinez","Martinez","马丁内斯（马天尼之母）","金酒类",2,0,0,"高","30141","就像曼哈顿和干马天尼之间的温柔桥梁——甜味美思的草药果干、黑樱桃核坚果香和橙味苦精…",0,"#943222","",0,0,0,0,0,["lemon_peel"],[["bt","#c5e4ec","金酒"],["bw","#852222","甜味美思"],["bl","#9c3058","风味利口酒"],["bl","#e8d6b2","橙味利口酒"]],"pirtgs"],["pimms-cup","Pimm's Cup","皮姆杯（温网夏日果饮）","气泡与低度开胃",2,0,0,"低","32115","琥珀色气泡酒里泡满脆黄瓜、甜草莓和薄荷，Pimm's 本身带着淡淡焦糖柑橘与红茶草…",2,"#a84426","",1,0,1,0,0,["cucumber","berry","mint"],[["bl","#d99d3b","风味利口酒"],["fm","#f2d646","鲜柠檬"],["fo","#f28524","鲜橙"]],"pibgs"],["gin-fizz","Gin Fizz","金菲士","金酒类",2,0,0,"中低","24025","因为不放冰块、苏打水比例更精炼，每一口都能痛快喝到绵密酸甜的金酒柠檬泡沫，清爽又扎实",2,"#edf0cc","",0,1,1,0,0,["lemon_slice"],[["bt","#c5e4ec","金酒"],["fm","#f2d646","鲜柠檬"],["sy","#ebe6d8","蜂蜜/糖浆"],["sc","#c5eaf4","气泡/热水"]],"piktgs"],["ramos-gin-fizz","Ramos Gin Fizz","拉莫斯金菲士","金酒类",2,0,0,"中低","42023","完全喝不到一丝酒味！像一口咬进冰凉蓬松、带着橙花清香的柠檬香草奶油舒芙蕾，是调酒史…",2,"#f7f5ea","",0,6,1,0,0,[],[["bt","#c5e4ec","金酒"],["fm","#f2d646","鲜柠檬"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"],["cr","#f4eedc","奶油/油脂"],["eg","#f6f2e8","蛋白"]],"pdikts"],["southside","Southside","南岸（金酒无气莫吉托）","金酒类",2,0,0,"中","24035","翠绿透亮得像薄荷露珠，没有苏打水冲淡，金酒松香、鲜青柠与摇出来的鲜活薄荷油直击味蕾…",0,"#a6db84","",0,0,0,0,0,["mint"],[["bt","#c5e4ec","金酒"],["fl","#76c945","鲜青柠"],["sy","#ebe6d8","蜂蜜/糖浆"],["hb","#48b058","新鲜香草"]],"piktgs"],["new-york-sour","New York Sour","纽约酸（红酒浮顶威士忌酸）","威士忌类",2,0,0,"中","33133","凑近先闻到红葡萄酒柔和的浆果与单宁气息，喝下去下面冰爽酸甜的威士忌酸混着顶层红酒丝…",1,"#dfa13c","#7d182b",1,0,0,0,0,[],[["bs","#c97426","威士忌"],["fm","#f2d646","鲜柠檬"],["sy","#ebe6d8","蜂蜜/糖浆"],["eg","#f6f2e8","蛋白"],["bw","#7d182b","红葡萄酒"]],"piktfs"],["toronto","Toronto","多伦多","威士忌类",2,0,0,"高","20342","Fernet-Branca 的冷峻薄荷药草苦味像给古典鸡尾酒披上一件北国深秋大衣，…",0,"#7b3416","",0,0,0,0,0,["orange_peel"],[["bs","#c97426","威士忌"],["bl","#4a2418","风味利口酒"],["sy","#ebe6d8","蜂蜜/糖浆"],["bi","#9a2a1e","苦精"]],"pirtgs"],["rusty-nail","Rusty Nail","生锈铁钉","威士忌类",2,0,0,"高","30141","石楠花蜂蜜和草本香料把苏格兰威士忌的烟熏麦芽包成一团温暖的琥珀焦糖，越融冰越顺滑醇厚",1,"#c6771e","",2,0,0,0,0,["lemon_peel"],[["bs","#c97426","威士忌"]],"pirtgs"],["rob-roy","Rob Roy","罗伯·罗伊","威士忌类",2,0,0,"高","20241","苏威的麦芽与轻泥煤烟熏取代了黑麦的胡椒辣，和红味美思的果干甜融出更加柔和悠长的英伦…",0,"#8f2c1c","",0,0,0,0,0,["cherry"],[["bs","#c97426","威士忌"],["bw","#852222","甜味美思"],["bi","#9a2a1e","苦精"]],"pirtgs"],["blood-and-sand","Blood and Sand","血与沙","威士忌类",2,0,0,"中","32133","鲜榨橙汁和深邃樱桃白兰地神奇地融进苏威的微微烟熏里，酸甜圆润、果香饱满又暗藏老派烟…",0,"#b83226","",0,0,0,0,0,["orange_peel"],[["bs","#c97426","威士忌"],["br","#b65e20","白兰地"],["bw","#852222","甜味美思"],["fo","#f28524","鲜橙"]],"piktgs"],["godfather","Godfather","教父","威士忌类",2,0,0,"高","40041","香甜浓醇的烤杏仁饼香气直接融进威士忌橡木暖感里，甜润厚重、喝一口像披上西西里冬夜大衣",1,"#b8651e","",2,0,0,0,0,[],[["bs","#c97426","威士忌"],["bl","#d99d3b","风味利口酒"]],"pibs"],["whiskey-smash","Whiskey Smash","威士忌碎薄荷","威士忌类",2,0,0,"中","23035","就像把薄荷朱利普和威士忌酸合二为一——既有新鲜薄荷的透心凉，又有鲜柠檬皮油的明亮脆…",1,"#d89a38","",3,0,0,0,0,["mint","lemon_slice"],[["bs","#c97426","威士忌"],["fm","#f2d646","鲜柠檬"],["hb","#48b058","新鲜香草"],["sy","#ebe6d8","蜂蜜/糖浆"]],"mpiktgs"],["brandy-alexander","Brandy Alexander","白兰地亚历山大","白兰地与利口酒基类",2,0,0,"中","40031","喝起来就像一杯带着干邑果干暖香的冰镇丝滑热可可奶昔，现磨肉豆蔻在鼻尖轻轻收住甜腻，…",0,"#c9a684","",0,4,0,0,0,["nutmeg"],[["br","#b65e20","白兰地"],["bl","#d99d3b","风味利口酒"],["cr","#f4eedc","奶油/油脂"]],"piktgs"],["between-the-sheets","Between the Sheets","床笫之间","白兰地与利口酒基类",2,0,0,"高","23043","白朗姆的甘蔗轻盈感切进干邑和君度的浓郁橙香里，让整杯酒比原版侧车更挑逗、后劲也更扎实",0,"#df9b3b","",0,0,0,0,0,["lemon_peel"],[["br","#b65e20","白兰地"],["br","#e6eef0","白朗姆"],["bl","#e8d6b2","橙味利口酒"],["fm","#f2d646","鲜柠檬"]],"piktgs"],["stinger","Stinger","毒刺","白兰地与利口酒基类",2,0,0,"高","30044","像吃下一颗浸过高级干邑的冰镇薄荷黑巧夹心——入口极度清凉顺滑，咽下去才感觉到白兰地…",1,"#cfa058","",3,0,0,0,0,["mint"],[["br","#b65e20","白兰地"],["bl","#d99d3b","风味利口酒"]],"piktgs"],["champs-elysees","Champs-Élysées","香榭丽舍","白兰地与利口酒基类",2,0,0,"中高","23243","用法国修道院绿查特酒替代橙酒后，干邑的果干圆润与百草香料碰撞出惊人华贵感，每喝一口…",0,"#cbb648","",0,0,0,0,0,["lemon_peel"],[["br","#b65e20","白兰地"],["bl","#85c23b","查特酒"],["fm","#f2d646","鲜柠檬"],["sy","#ebe6d8","蜂蜜/糖浆"],["bi","#9a2a1e","苦精"]],"piktgs"],["kir-royale","Kir Royale","皇家基尔","气泡与低度开胃",2,0,0,"低","32014","深红宝石色的黑加仑酱在绵密金色香槟气泡里缓缓漾开，果香馥郁、酸度清脆，毫无沉重感",6,"#b3244b","",0,0,1,0,0,[],[["bw","#e8dc88","起泡酒"],["bl","#9c3058","风味利口酒"]],"pirts"],["mimosa","Mimosa","含羞草","气泡与低度开胃",2,0,0,"低","32015","明媚温暖的金黄色，像一杯会轻轻冒泡的高级鲜榨橙汁，酒精度低到完全不影响白天的清醒好…",6,"#f4a82e","",0,0,1,0,0,["orange_peel"],[["bw","#e8dc88","起泡酒"],["fo","#f28524","鲜橙"]],"pbgs"],["bicicletta","Bicicletta","自行车（意式干白金巴利）","气泡与低度开胃",2,0,0,"低","12315","干白葡萄酒清脆的青苹果酸度直接拉低甜度，让金巴利的红西柚苦韵显得格外轻快透明，喝完…",4,"#dd3b36","",1,0,1,0,0,["orange_slice"],[["jc","#f0a486","鲜果汁"],["bl","#d42628","金巴利"],["sc","#c5eaf4","气泡/热水"]],"pibgs"],["cuba-libre","Cuba Libre","自由古巴","朗姆酒类",2,0,0,"中低","32025","别以为只是普通朗姆兑可乐！那半颗现挤青柠才是灵魂——它瞬间把可乐里的焦糖香料激活，…",2,"#3d1d12","",1,0,1,0,0,["lime_wedge"],[["br","#e6eef0","白朗姆"],["fl","#76c945","鲜青柠"],["sc","#3c1d12","气泡/热水"]],"pibgs"],["hot-buttered-rum","Hot Buttered Rum","热黄油朗姆","暖饮与节气热调",2,0,1,"中","40031","融化的淡黄油给滚烫的黑朗姆包上一层不可思议的焦糖太妃丝绸膜，满口肉桂豆蔻暖香，喝完…",5,"#b86b2a","",0,4,0,1,0,["cinnamon"],[["br","#783518","陈年朗姆"],["sy","#ebe6d8","蜂蜜/糖浆"],["sc","#c5eaf4","气泡/热水"]],"phgs"],["yuzu-shiso-fizz","Yuzu Shiso Fizz","柚子紫苏气泡","无酒精特调",2,1,0,"零酒精","23005","新鲜紫苏叶特有的东方辛凉草本香缠绕着通透香柚酸甜，气泡一冲，比含酒精的高球还要清新…",2,"#e2ec9e","",1,0,1,0,0,["mint"],[["fm","#f2d646","鲜柠檬"],["hb","#48b058","新鲜香草"],["sy","#e5a632","蜂蜜/糖浆"],["sc","#c5eaf4","气泡/热水"]],"piktgs"],["oolong-peach-spritz","Oolong Peach Spritz","乌龙白桃气泡","无酒精特调",2,1,0,"零酒精","32105","炭焙乌龙的淡雅茶韵刚好托住水灵白桃甜香，加一点鲜柠檬和绵密气泡，清甜高级不发腻",4,"#e4a26c","",1,0,1,0,0,["mint"],[["sy","#ebe6d8","蜂蜜/糖浆"],["jc","#f0a486","鲜果汁"],["fm","#f2d646","鲜柠檬"],["sc","#c5eaf4","气泡/热水"]],"pibgs"],["smoked-plum-highball","Smoked Plum Highball","乌梅烟熏苏打","无酒精特调",2,1,0,"零酒精","24105","传统炭熏乌梅天然带着类似泥煤威士忌的柔和烟熏果脯香，一兑强气泡和一小撮海盐，解辣解…",2,"#7b262a","",1,0,1,0,0,["lime_wheel"],[["jc","#f0a486","鲜果汁"],["fl","#76c945","鲜青柠"],["sc","#c5eaf4","气泡/热水"]],"pibgs"],["osmanthus-ginger-fizz","Osmanthus Ginger Fizz","桂花姜汁气泡","无酒精特调",2,1,0,"零酒精","33004","老姜气泡带来类似烈酒的温热喉韵冲击，紧接着江南桂花甜香和柠檬酸涌上来，既过瘾又毫无…",2,"#e6b64c","",1,0,1,0,0,["lemon_slice"],[["sy","#e5a632","蜂蜜/糖浆"],["fm","#f2d646","鲜柠檬"],["sp","#a85a2a","香料/姜"]],"pibgs"],["matcha-coconut-cooler","Matcha Coconut Cooler","抹茶椰清","无酒精特调",2,1,0,"零酒精","22105","翠绿抹茶像水墨画一样在清澈椰子水里晕开，入口先是抹茶微苦清香，尾调泛出椰子水的自然…",2,"#eef2e6","#46893a",1,0,0,0,0,["lime_wedge"],[["ct","#46893a","茶/浓缩咖啡"],["sc","#c5eaf4","气泡/热水"],["fl","#76c945","鲜青柠"],["sy","#e5a632","蜂蜜/糖浆"]],"pibfgs"],["pineapple-rosemary-shrub","Pineapple Rosemary Shrub","迷迭香菠萝果醋气泡","无酒精特调",2,1,0,"零酒精","24005","果醋天然发酵的尖锐酸度完美模拟了烈酒的收敛感，混着迷迭香松木清香和鲜菠萝果香，层次…",2,"#ecc952","",1,0,1,0,0,["mint"],[["jc","#e8c448","鲜果汁"],["fl","#76c945","鲜青柠"],["sc","#c5eaf4","气泡/热水"]],"pibgs"],["lychee-rose-sparkler","Lychee Rose Sparkler","荔枝玫瑰起泡饮","无酒精特调",2,1,0,"零酒精","32004","清甜多汁的荔枝香裹着极淡一缕优雅玫瑰花韵，鲜柠檬把甜度收得清清爽爽，端在香槟杯里仪…",6,"#f4c8d4","",0,0,1,0,0,["berry"],[["bl","#d99d3b","风味利口酒"],["fm","#f2d646","鲜柠檬"],["sc","#c5eaf4","气泡/热水"]],"pbgs"],["no-groni-herbal-tonic","No-Groni Herbal Tonic","无酒精白内格罗尼思路","无酒精特调",2,1,0,"零酒精","22304","洋甘菊的微苦花草香呼应龙胆根，青葡萄模拟利莱白，汤力水和西柚皮撑出干净苦韵——而且…",1,"#e2ce68","",2,0,1,0,0,["grapefruit"],[["ct","#3a2218","茶/浓缩咖啡"],["jc","#f0a486","鲜果汁"],["fm","#f2d646","鲜柠檬"],["sc","#c5eaf4","气泡/热水"],["fo","#ee6e74","粉红西柚"]],"pibgs"]];
+
+    const GLASSES = ['coupe','rocks','highball','martini','wine','hot_mug','flute','tiki','copper'];
+    const ICES = ['none','cubes','sphere','crushed'];
+    const FOAMS = ['','white','pink','crema','cream','orange','tall_white'];
+    const RIMS = ['','salt','sugar'];
+    const STEP_DUR = {
+      c: 750, n: 750, m: 900, p: 1050, i: 700, d: 850, k: 1100,
+      r: 1050, b: 900, h: 1150, l: 1000, w: 950, o: 1000, t: 1050,
+      f: 850, g: 850, s: 550
+    };
+    const STEP_SFX = {
+      c:'shimmer', n:'spray', m:'muddle', p:'pour', i:'ice', d:'shake', k:'shake',
+      r:'stir', b:'fizz', h:'simmer', l:'blend', w:'stir', o:'pour', t:'pour',
+      f:'pour', g:'chime', s:'serve'
+    };
+
+    const DECK_PRIORITY = [
+      'negroni','mojito','espresso-martini','clover-club','old-fashioned','mulled-wine',
+      'margarita','aperol-spritz','new-york-sour','moscow-mule','ramos-gin-fizz','aviation',
+      'zombie','dry-martini','pornstar-martini','irish-coffee','bloody-mary','french-75',
+      'dark-n-stormy','virgin-mojito','speak-low','bramble','spicy-fifty','matcha-coconut-cooler'
+    ];
+
+    const SHORT_NOTES = {
+      'negroni': '苦橙草本 · 回甘', 'mojito': '薄荷青柠 · 冰爽', 'espresso-martini': '焦香浓缩 · 丝绒',
+      'clover-club': '覆盆子 · 粉红奶泡', 'old-fashioned': '焦糖橡木 · 橙皮香', 'mulled-wine': '肉桂热橙 · 暖香',
+      'hot-toddy': '蜂蜜柠檬 · 暖喉', 'irish-coffee': '热黑咖 · 冰奶盖', 'margarita': '海盐青柠 · 酸冽',
+      'aperol-spritz': '甜橙气泡 · 微苦', 'new-york-sour': '红酒浮顶 · 酸甜', 'moscow-mule': '辣姜气泡 · 冰凉',
+      'ramos-gin-fizz': '橙花奶油 · 云朵泡', 'aviation': '紫罗兰花 · 清雅', 'zombie': '热带果香 · 烈酒',
+      'dry-martini': '杜松子 · 水晶干冽', 'pornstar-martini': '百香果 · 热带酸甜', 'bloody-mary': '咸鲜微辣 · 番茄',
+      'french-75': '香槟气泡 · 柠檬', 'dark-n-stormy': '黑朗姆 · 姜汁辛辣', 'virgin-mojito': '零度青柠 · 鲜薄荷',
+      'speak-low': '抹茶清苦 · 雪莉甜', 'bramble': '熟黑莓 · 碎冰酸甜', 'spicy-fifty': '接骨木花 · 红椒辣',
+      'matcha-coconut-cooler': '抹茶清苦 · 椰水甜', 'whiskey-sour': '波本柠檬 · 绵密泡', 'manhattan': '黑麦辛香 · 丝绒甜',
+      'gin-and-tonic': '松木青柠 · 清冽', 'white-russian': '咖啡焦糖 · 冰奶油', 'mai-tai': '烤杏仁 · 陈朗姆',
+      'pi-a-colada': '菠萝椰奶 · 热带甜', 'paloma': '粉红西柚 · 咸气泡', 'sidecar': '干邑橙香 · 糖边酸',
+      'paper-plane': '苦橙草药 · 平衡酸', 'penicillin': '泥煤烟熏 · 蜂蜜姜'
+    };
+
+    function getFlavorTag(d) {
+      if (SHORT_NOTES[d.id]) return SHORT_NOTES[d.id];
+      const [sw, sr, bt, st, rf] = d.s5;
+      if (d.warm) return d.mocktail ? '零度香料 · 暖饮' : '温润香料 · 暖饮';
+      if (d.mocktail) return d.bubbles ? '零度气泡 · 清爽' : '零度特调 · 顺口';
+      if (bt >= 3 && st >= 4) return '草本微苦 · 醇厚';
+      if (bt >= 2 && d.bubbles) return '果皮微苦 · 起泡';
+      if (sr >= 3 && sw >= 3) return d.foam ? '绵密泡沫 · 酸甜' : '明亮果香 · 酸甜';
+      if (d.bubbles && rf >= 4) return '轻盈气泡 · 解渴';
+      if (st >= 4 && sw <= 2) return '酒骨扎实 · 干爽';
+      if (st >= 4) return '橡木辛香 · 慢抿';
+      if (sw >= 4) return '柔和果甜 · 易饮';
+      return '平衡草本 · 顺口';
+    }
+
+    
+// =========================================================================
+    // 3. 72x88 TRUE ALPHA-TRANSPARENT HIGH-CRAFT PIXEL COCKTAIL ENGINE
+    // =========================================================================
+    const DW = 72, DH = 88;
+    const SW = 115, SH = 115; // exact 2x -> 230x230
+    const BAYER4 = [[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
+
+    function bayerIdx(x, y, t, len) {
+      const s = Math.max(0, Math.min(len - 1.0001, t * (len - 1)));
+      const lo = Math.floor(s), frac = s - lo, hi = Math.min(len - 1, lo + 1);
+      return (frac * 16 > BAYER4[y & 3][x & 3]) ? hi : lo;
+    }
+    function hexToRgb(hex) {
+      const h = (hex && hex[0] === '#' && hex.length >= 7) ? hex : '#d89b3c';
+      return [parseInt(h.slice(1,3), 16), parseInt(h.slice(3,5), 16), parseInt(h.slice(5,7), 16)];
+    }
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+        else if (max === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h /= 6;
+      }
+      return [h * 360, s, l];
+    }
+    function hslToHex(h, s, l) {
+      h = ((h % 360) + 360) % 360;
+      s = Math.max(0, Math.min(1, s)); l = Math.max(0.03, Math.min(0.98, l));
+      const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
+      let r = 0, g = 0, b = 0;
+      if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; }
+      else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; }
+      else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+      const th = v => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+      return '#' + th(r) + th(g) + th(b);
+    }
+    const PAL_CACHE = new Map();
+    function buildPal(hex) {
+      if (PAL_CACHE.has(hex)) return PAL_CACHE.get(hex);
+      const [r, g, b] = hexToRgb(hex);
+      const [h, s, l] = rgbToHsl(r, g, b);
+      const sh = (h > 45 && h < 210) ? 16 : -14, hi = (h > 50 && h < 230) ? -12 : 12;
+      const isClear = s < 0.24 && l > 0.72;
+      const ramp = isClear
+        ? [hslToHex(205,0.28,0.36), hslToHex(200,0.26,0.52), hslToHex(196,0.28,0.68), hslToHex(192,0.30,0.80), hslToHex(190,0.35,0.90), '#f7fdff']
+        : [
+            hslToHex(h + sh*1.3, Math.min(1, s*1.15+0.08), Math.max(0.06, l*0.28)),
+            hslToHex(h + sh*0.8, Math.min(1, s*1.10+0.05), Math.max(0.11, l*0.52)),
+            hslToHex(h + sh*0.3, Math.min(1, s*1.04),      Math.max(0.18, l*0.78)),
+            hslToHex(h, s, l),
+            hslToHex(h + hi*0.6, Math.min(1, s*0.96),      Math.min(0.86, l + (1-l)*0.34)),
+            hslToHex(h + hi*1.1, Math.max(0.15, s*0.82),   Math.min(0.95, l + (1-l)*0.64))
+          ];
+      PAL_CACHE.set(hex, ramp);
+      return ramp;
+    }
+
+    function p(ctx, x, y, col) { ctx.fillStyle = col; ctx.fillRect(x | 0, y | 0, 1, 1); }
+    function rect(ctx, x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x | 0, y | 0, w | 0, h | 0); }
+    function ellipseOutline(ctx, cx, cy, rx, ry, col, half = 0) {
+      for (let deg = 0; deg < 360; deg += 2) {
+        if (half === 1 && deg < 180) continue;
+        if (half === 2 && deg >= 180) continue;
+        const rad = deg * Math.PI / 180;
+        p(ctx, Math.round(cx + Math.cos(rad) * rx), Math.round(cy + Math.sin(rad) * ry), col);
+      }
+    }
+    function fillEllipseDither(ctx, cx, cy, rx, ry, pal, dir = 'radial') {
+      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+        for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+          const dx = (x - cx) / rx, dy = (y - cy) / ry, d2 = dx*dx + dy*dy;
+          if (d2 <= 1.0) {
+            let v = 0.5;
+            if (dir === 'radial') v = 1 - Math.sqrt(d2);
+            else if (dir === 'tl') v = Math.max(0, Math.min(1, 0.72 - dx*0.42 - dy*0.45));
+            else if (dir === 'horiz') v = Math.max(0, Math.min(1, 1 - Math.abs(dx + 0.24) * 0.85));
+            p(ctx, x, y, pal[bayerIdx(x, y, v, pal.length)]);
+          }
+        }
+      }
+    }
+    function drawAlphaShadow(ctx, cx, cy, rx, ry) {
+      for (let y = cy - ry; y <= cy + ry; y++) {
+        for (let x = cx - rx; x <= cx + rx; x++) {
+          const dx = (x - cx) / rx, dy = (y - cy) / ry, d2 = dx*dx + dy*dy;
+          if (d2 <= 1.0 && (1 - d2) * 10 > BAYER4[y & 3][x & 3]) {
+            p(ctx, x, y, d2 < 0.45 ? 'rgba(10,5,5,0.42)' : 'rgba(14,8,6,0.20)');
+          }
+        }
+      }
+    }
+
+    function getGlass72(glass) {
+      switch (glass) {
+        case 'rocks':
+          return { cx:36, rimY:30, liqTop:38, liqBot:68, baseBot:76, rimRy:3.2, hasStem:false, opaque:false, cutCrystal:true, hwAt: y => 18 - ((y-30)/46)*2.2 };
+        case 'highball':
+          return { cx:36, rimY:24, liqTop:28, liqBot:73, baseBot:79, rimRy:2.8, hasStem:false, opaque:false, hwAt: () => 13 };
+        case 'martini':
+          return { cx:36, rimY:23, liqTop:26, liqBot:47, stemBot:76, footY:78, footRx:15, rimRy:3.5, hasStem:true, opaque:false, hwAt: y => Math.max(1.5, 22 - ((y-23)/24)*20.5) };
+        case 'coupe':
+          return { cx:36, rimY:26, liqTop:29, liqBot:49, stemBot:76, footY:78, footRx:14.5, rimRy:3.2, hasStem:true, opaque:false, hwAt: y => y<=34?20:(y>=49?2:Math.max(2, 20*Math.sqrt(Math.max(0, 1-Math.pow((y-34)/15,2))))) };
+        case 'wine':
+          return { cx:36, rimY:20, liqTop:29, liqBot:53, stemBot:76, footY:78, footRx:14.5, rimRy:3.0, hasStem:true, opaque:false, hwAt: y => y>=53?2:(y<=39?13.5+Math.sin(((y-20)/19)*Math.PI*0.5)*5.0:Math.max(2, 18.5*Math.sqrt(Math.max(0,1-Math.pow((y-39)/14,2))))) };
+        case 'hot_mug':
+          return { cx:33, rimY:30, liqTop:36, liqBot:71, baseBot:77, rimRy:3.2, hasStem:false, opaque:false, handle:true, hwAt: () => 16 };
+        case 'flute':
+          return { cx:36, rimY:14, liqTop:19, liqBot:51, stemBot:76, footY:78, footRx:12.5, rimRy:2.3, hasStem:true, opaque:false, hwAt: y => y<=36?8.5+Math.sin(((y-14)/22)*Math.PI)*1.4:(y>=51?2:Math.max(2, 8.5*Math.sqrt(Math.max(0,1-Math.pow((y-36)/15,2))))) };
+        case 'tiki':
+          return { cx:36, rimY:24, liqTop:25, liqBot:30, baseBot:79, rimRy:3.0, hasStem:false, opaque:true, hwAt: () => 15.5 };
+        case 'copper':
+          return { cx:33, rimY:29, liqTop:30, liqBot:35, baseBot:77, rimRy:3.1, hasStem:false, opaque:true, handle:true, hwAt: () => 15.5 };
+        default:
+          return { cx:36, rimY:30, liqTop:38, liqBot:68, baseBot:76, rimRy:3.2, hasStem:false, opaque:false, hwAt: () => 16 };
+      }
+    }
+
+    function drawGarnish72(ctx, g, drink, spec, curTop) {
+      const cx = spec.cx, rimY = spec.rimY, rimHw = Math.round(spec.hwAt(rimY));
+      const surfY = curTop !== undefined ? curTop : spec.liqTop;
+
+      if (g === 'orange_slice' || g === 'lemon_slice' || g === 'grapefruit') {
+        const rindOut = g === 'orange_slice' ? '#c2410c' : g === 'lemon_slice' ? '#a16207' : '#be123c';
+        const rindIn  = g === 'orange_slice' ? '#fb923c' : g === 'lemon_slice' ? '#facc15' : '#fb7185';
+        const pulp1   = g === 'orange_slice' ? '#f97316' : g === 'lemon_slice' ? '#fde047' : '#f43f5e';
+        const pulp2   = g === 'orange_slice' ? '#fdba74' : g === 'lemon_slice' ? '#fef08a' : '#fda4af';
+        const ox = (drink.glass === 'hot_mug') ? cx - 6 : cx + rimHw - 2;
+        const oy = (drink.glass === 'hot_mug') ? surfY - 1 : rimY - 1;
+        for (let y = oy - 8; y <= oy + 7; y++) for (let x = ox - 9; x <= ox + 9; x++) {
+          const dx = x - ox, dy = y - oy, r = Math.hypot(dx, dy);
+          if (r <= 8.4 && (drink.glass !== 'hot_mug' || dy <= 3)) {
+            if (r > 7.2) p(ctx, x, y, rindOut);
+            else if (r > 6.0) p(ctx, x, y, rindIn);
+            else if (r > 5.0) p(ctx, x, y, '#fef9e7');
+            else {
+              const spoke = Math.abs(Math.sin(Math.atan2(dy, dx) * 4)) < 0.14;
+              p(ctx, x, y, spoke ? '#fffbeb' : (((x + y) % 3 === 0) ? pulp2 : pulp1));
+            }
+          }
+        }
+      } else if (g === 'lime_wedge' || g === 'lime_wheel') {
+        const lx = cx + rimHw - 2, ly = rimY - 2, fullW = (g === 'lime_wheel');
+        for (let y = ly - 7; y <= ly + 7; y++) for (let x = lx - 7; x <= lx + 8; x++) {
+          const dx = x - lx, dy = y - ly, r = Math.hypot(dx, dy);
+          if (r <= 7.2 && (fullW || dx + dy * 0.45 >= -2.5)) {
+            if (r > 6.0) p(ctx, x, y, '#14532d');
+            else if (r > 4.9) p(ctx, x, y, '#22c55e');
+            else if (r > 4.1) p(ctx, x, y, '#ecfccb');
+            else {
+              const spoke = Math.abs(Math.sin(Math.atan2(dy, dx) * 4)) < 0.14;
+              p(ctx, x, y, spoke ? '#ecfccb' : (((x + y) % 3 === 0) ? '#a3f069' : '#5ecc3f'));
+            }
+          }
+        }
+      } else if (g === 'mint') {
+        const mx = cx - 4, my = rimY - 7;
+        rect(ctx, mx+1, my+2, 2, 7, '#14532d'); rect(ctx, mx-2, my+4, 2, 5, '#166534');
+        const leaves = [{x:mx-4,y:my+2,rx:5.5,ry:2.9},{x:mx+1,y:my-1,rx:5,ry:3.1},{x:mx-8,y:my+5,rx:4.4,ry:2.4},{x:mx+6,y:my+2,rx:4.5,ry:2.6},{x:mx-2,y:my+5,rx:4.8,ry:2.7}];
+        for (const lf of leaves) {
+          fillEllipseDither(ctx, lf.x, lf.y, lf.rx, lf.ry, ['#14532d','#15803d','#22c55e','#4ade80','#bbf7d0'], 'tl');
+          rect(ctx, lf.x-2, lf.y, 4, 1, '#166534');
+        }
+      } else if (g === 'orange_peel' || g === 'lemon_peel') {
+        const dark = g === 'orange_peel' ? '#c2410c' : '#a16207', mid = g === 'orange_peel' ? '#ff8c1a' : '#facc15', hi = g === 'orange_peel' ? '#ffd466' : '#fef9c3';
+        for (let i = 0; i < 16; i++) {
+          const zx = cx - 10 + Math.round(i * 1.75), zy = rimY + 2 + Math.round(Math.sin(i * 0.55) * 4) - Math.round(i * 0.25);
+          rect(ctx, zx, zy+2, 3, 1, '#fef3c7'); rect(ctx, zx-1, zy, 4, 2, dark); rect(ctx, zx, zy, 2, 1, mid);
+          if (i % 3 === 1) p(ctx, zx+1, zy, hi);
+        }
+      } else if (g === 'cherry') {
+        const bx = cx + 3, by = spec.liqTop - 1;
+        for (let k = -4; k < 22; k++) p(ctx, bx + k, by - Math.round(k * 0.45), k % 3 === 0 ? '#fef08a' : '#d97706');
+        ellipseOutline(ctx, bx + 22, by - 10, 2.2, 2.2, '#f59e0b', 0);
+        fillEllipseDither(ctx, bx, by, 4.8, 4.6, ['#4c0519','#881337','#be123c','#f43f5e','#fda4af'], 'tl');
+        rect(ctx, bx-2, by-2, 2, 2, '#ffe4e6'); p(ctx, bx-2, by-2, '#ffffff');
+      } else if (g === 'olive') {
+        const bx = cx + 1, by = spec.liqTop + 4;
+        for (let k = -8; k < 24; k++) p(ctx, bx + k, by - Math.round(k * 0.62), k % 2 === 0 ? '#e2e8f0' : '#94a3b8');
+        ellipseOutline(ctx, bx + 24, by - 15, 2.2, 2.2, '#cbd5e1', 0);
+        fillEllipseDither(ctx, bx, by, 4.6, 5.2, ['#1a2e05','#365314','#4d7c0f','#84cc16','#bef264'], 'tl');
+        fillEllipseDither(ctx, bx-1, by-1, 2.0, 1.8, ['#991b1b','#ef4444','#fca5a5'], 'tl');
+        p(ctx, bx-2, by-3, '#ecfccb');
+      } else if (g === 'berry') {
+        const bx0 = cx + 1, by0 = spec.liqTop - 3;
+        for (let k = -4; k < 24; k++) p(ctx, bx0 + k, by0 - Math.round(k * 0.30), k % 3 === 0 ? '#fef08a' : '#d97706');
+        ellipseOutline(ctx, bx0 + 24, by0 - 7, 2.2, 2.2, '#f59e0b', 0);
+        for (const [bx, by] of [[bx0,by0],[bx0+6,by0-2],[bx0+12,by0-4]]) {
+          for (const [dx,dy,dc] of [[-2,-1,'#831843'],[0,-2,'#be185d'],[2,-1,'#9d174d'],[-2,1,'#9d174d'],[0,0,'#e11d48'],[2,1,'#be185d'],[-1,2,'#831843'],[1,2,'#9d174d']]) rect(ctx, bx+dx, by+dy, 2, 2, dc);
+          p(ctx, bx-1, by-1, '#fda4af'); p(ctx, bx, by, '#ffe4e6');
+        }
+      } else if (g === 'coffee_bean') {
+        const sy = surfY - 1;
+        for (const [bx, by] of [[cx-5,sy],[cx+1,sy+1],[cx+4,sy-2]]) {
+          rect(ctx, bx-1, by+2, 5, 1, '#784824'); rect(ctx, bx, by, 4, 3, '#2b130c');
+          rect(ctx, bx-1, by+1, 6, 1, '#3d1c11'); rect(ctx, bx, by+1, 4, 1, '#120704'); p(ctx, bx+1, by, '#7a442a');
+        }
+      } else if (g === 'cinnamon') {
+        for (let k = 0; k < 24; k++) {
+          const sx = cx + 2 + Math.round(k * 0.42), sy = spec.liqTop + 4 - k;
+          p(ctx, sx-1, sy, '#3b1808'); p(ctx, sx, sy, '#92400e'); p(ctx, sx+1, sy, '#c9722c'); p(ctx, sx+2, sy, '#78350f'); p(ctx, sx+3, sy, '#3b1808');
+        }
+        rect(ctx, cx+11, spec.liqTop-20, 4, 2, '#d98841'); p(ctx, cx+12, spec.liqTop-20, '#451a03');
+      } else if (g === 'nutmeg') {
+        const sy = surfY - 1;
+        for (const [dx, dy] of [[-7,0],[-4,-1],[-1,1],[2,-1],[5,0],[-3,1],[4,1],[0,-2],[-6,1]]) p(ctx, cx+dx, sy+dy, (dx+dy)%2 ? '#78350f' : '#b45309');
+      } else if (g === 'pineapple') {
+        const px0 = cx + rimHw - 5, py0 = rimY - 2;
+        for (let k = 0; k < 17; k++) { p(ctx, px0+4+Math.round(k*0.25), py0-2-k, k%2?'#15803d':'#22c55e'); p(ctx, px0+5+Math.round(k*0.25), py0-2-k, '#4ade80'); }
+        for (let k = 0; k < 14; k++) { p(ctx, px0+6+Math.round(k*0.55), py0-1-k, '#16a34a'); p(ctx, px0+7+Math.round(k*0.55), py0-1-k, '#86efac'); }
+        for (let dy = -5; dy <= 3; dy++) {
+          const w = Math.max(1, Math.round((dy + 6) * 1.1));
+          for (let dx = -w; dx <= 3; dx++) p(ctx, px0+dx+3, py0+dy, (dx===-w||dy===3)?'#b45309':((dx+dy)%3===0?'#fef08a':'#facc15'));
+        }
+      } else if (g === 'celery') {
+        for (let k = 0; k < 34; k++) {
+          const sx = cx + 5 + Math.round(k * 0.16), sy = spec.liqTop + 16 - k;
+          p(ctx, sx-1, sy, '#365314'); p(ctx, sx, sy, '#84cc16'); p(ctx, sx+1, sy, '#bef264'); p(ctx, sx+2, sy, '#4d7c0f');
+        }
+        fillEllipseDither(ctx, cx+8, spec.liqTop-19, 5, 3.2, ['#1a2e05','#3f6212','#65a30d','#a3e635'], 'tl');
+        fillEllipseDither(ctx, cx+13, spec.liqTop-16, 4.2, 2.8, ['#1a2e05','#4d7c0f','#84cc16','#bef264'], 'tl');
+      } else if (g === 'passionfruit') {
+        const px0 = cx - 1, py0 = surfY - 1;
+        fillEllipseDither(ctx, px0, py0, 9.5, 4.4, ['#3b0764','#581c87','#7e22ce','#a855f7'], 'tl');
+        fillEllipseDither(ctx, px0, py0-0.5, 7.5, 3.1, ['#b45309','#f59e0b','#fbbf24','#fef08a'], 'tl');
+        for (const [dx, dy] of [[-4,-1],[-1,0],[2,-1],[4,0],[-2,1],[1,1],[3,1]]) { p(ctx, px0+dx, py0+dy, '#2e1005'); p(ctx, px0+dx, py0+dy-1, '#fffbeb'); }
+      } else if (g === 'cucumber') {
+        const rx0 = cx - rimHw + 5, ry0 = rimY - 2;
+        for (let y = ry0 - 6; y <= ry0 + 6; y++) for (let x = rx0 - 6; x <= rx0 + 6; x++) {
+          const r = Math.hypot(x - rx0, y - ry0);
+          if (r <= 6.2) p(ctx, x, y, r>5?'#14532d':(r>4?'#4ade80':(r>2.2?'#bbf7d0':((x+y)%2?'#ecfccb':'#dcfce7'))));
+        }
+      } else if (g === 'ginger') {
+        const gx = cx + 2, gy = rimY - 2;
+        for (let k = -4; k < 20; k++) p(ctx, gx+k, gy-Math.round(k*0.4), '#d97706');
+        fillEllipseDither(ctx, gx+1, gy, 4.2, 3.4, ['#78350f','#b45309','#f59e0b','#fde68a'], 'tl');
+        fillEllipseDither(ctx, gx+7, gy-2, 3.8, 3.0, ['#78350f','#d97706','#fbbf24','#fef3c7'], 'tl');
+      } else if (g === 'chili') {
+        const cx0 = cx + rimHw - 4, cy0 = rimY - 4;
+        for (let k = 0; k < 14; k++) {
+          const x = cx0 - Math.round(k*0.75), y = cy0 + Math.round(k*0.65 - Math.sin(k*0.25)*3);
+          const rad = Math.max(1, Math.round(2.4 - k*0.14));
+          rect(ctx, x-rad, y, rad*2+1, rad+1, '#991b1b'); rect(ctx, x-rad+1, y, rad*2-1, rad, '#ef4444');
+          if (k < 7) p(ctx, x, y, '#fca5a5');
+        }
+        rect(ctx, cx0, cy0-2, 4, 2, '#15803d'); rect(ctx, cx0+3, cy0-4, 2, 3, '#22c55e');
+      }
+    }
+
+    function drawCrystalSphere(ctx, ix, iy, ir, liqTop) {
+      for (let y = Math.floor(iy - ir); y <= Math.ceil(iy + ir); y++) {
+        for (let x = Math.floor(ix - ir); x <= Math.ceil(ix + ir); x++) {
+          const dx = (x - ix) / ir, dy = (y - iy) / ir, d2 = dx*dx + dy*dy;
+          if (d2 > 1.0) continue;
+          const d = Math.sqrt(d2), above = y < liqTop;
+          if (d > 0.87) {
+            if (dx + dy < -0.15) p(ctx, x, y, above ? 'rgba(240,252,255,0.62)' : 'rgba(240,252,255,0.40)');
+            else if (dx + dy > 0.55) p(ctx, x, y, above ? 'rgba(130,175,205,0.28)' : 'rgba(12,8,14,0.24)');
+            else p(ctx, x, y, above ? 'rgba(205,236,252,0.34)' : 'rgba(220,244,255,0.18)');
+          } else {
+            const veil = above ? 0.17 : 0.09;
+            if (((1 - d) * 0.5 + 0.2) * 16 > BAYER4[y & 3][x & 3]) p(ctx, x, y, `rgba(232,248,255,${veil})`);
+            if (!above && Math.abs((x - ix) + (y - iy) * 0.72 + 2) < 0.85 && d < 0.72) p(ctx, x, y, 'rgba(255,255,255,0.22)');
+          }
+        }
+      }
+      const span = Math.sqrt(Math.max(0, ir*ir - Math.pow(liqTop - iy, 2)));
+      for (let dx = -Math.floor(span); dx <= Math.floor(span); dx += 2) p(ctx, Math.round(ix + dx), liqTop, 'rgba(255,255,255,0.36)');
+      rect(ctx, ix-5, iy-6, 2, 1, 'rgba(255,255,255,0.88)'); p(ctx, ix-6, iy-5, 'rgba(255,255,255,0.72)');
+    }
+
+    function drawCrystalCubes(ctx, drink, spec, curTop) {
+      const cx = spec.cx, baseTop = Math.min(spec.liqBot - 8, curTop);
+      const positions = (drink.glass === 'highball')
+        ? [[cx-5, baseTop+5, 4],[cx+4, baseTop+12, 4],[cx-4, baseTop+24, 4],[cx+3, baseTop+34, 4]]
+        : (drink.glass === 'wine')
+          ? [[cx-5, baseTop+4, 4],[cx+4, baseTop+7, 4],[cx-1, baseTop+14, 4]]
+          : [[cx-6, baseTop+4, 4],[cx+5, baseTop+8, 4],[cx-2, baseTop+16, 4]];
+      for (const [qx, qy, r] of positions) {
+        const halfW = spec.hwAt(qy) - 2;
+        if (Math.abs(qx - cx) + r > halfW || qy + r + 1 > spec.liqBot) continue;
+        for (let dy = -r+1; dy <= r-1; dy++) for (let dx = -r+1; dx <= r-1; dx++) {
+          if (((dx + dy) & 1) === 0) p(ctx, qx+dx, qy+dy, 'rgba(235,250,255,0.11)');
+        }
+        for (let k = -r+1; k <= r-1; k++) {
+          p(ctx, qx+k, qy-r, 'rgba(245,253,255,0.44)'); p(ctx, qx-r, qy+k, 'rgba(240,251,255,0.34)');
+          p(ctx, qx+k, qy+r, 'rgba(10,12,18,0.22)');    p(ctx, qx+r, qy+k, 'rgba(10,12,18,0.18)');
+        }
+        p(ctx, qx-r+1, qy-r+1, 'rgba(255,255,255,0.78)'); p(ctx, qx-r+2, qy-r+1, 'rgba(235,250,255,0.42)');
+      }
+    }
+
+    function drawTranslucentCrushedIce(ctx, drink, spec, sinkY = 0) {
+      const cx = spec.cx, rimHw = Math.round(spec.hwAt(spec.rimY)), ry = spec.rimY + sinkY;
+      const [dr, dg, db] = hexToRgb(drink.id === 'bramble' ? '#7a1f52' : drink.color);
+      const shards = [
+        [cx-rimHw+4,ry+1,3.6],[cx-5,ry-1,4.0],[cx,ry-2,4.2],[cx+5,ry-1,4.0],[cx+rimHw-4,ry+1,3.6],
+        [cx-7,ry+3,3.8],[cx-2,ry+2,4.0],[cx+3,ry+2,4.0],[cx+7,ry+3,3.6],[cx-3,ry-3,3.2],[cx+3,ry-3,3.2]
+      ];
+      for (const [nx, ny, nr] of shards) {
+        const rx = nr*0.72, ry0 = nr*0.58;
+        for (let y = Math.floor(ny-ry0); y <= Math.ceil(ny+ry0); y++) for (let x = Math.floor(nx-rx); x <= Math.ceil(nx+rx); x++) {
+          const dx = (x-nx)/rx, dy = (y-ny)/ry0, d2 = dx*dx + dy*dy;
+          if (d2 > 1.0) continue;
+          const d = Math.sqrt(d2);
+          if (d > 0.78) {
+            if (dx + dy < 0) p(ctx, x, y, 'rgba(240,252,255,0.46)');
+            else p(ctx, x, y, `rgba(${Math.round(dr*0.45)},${Math.round(dg*0.45)},${Math.round(db*0.45)},0.30)`);
+          } else {
+            const a = (y < ry) ? 0.24 : 0.16;
+            if ((0.65 - d*0.35)*16 > BAYER4[y & 3][x & 3]) {
+              p(ctx, x, y, `rgba(${Math.min(255,Math.round(dr*0.35+168))},${Math.min(255,Math.round(dg*0.35+178))},${Math.min(255,Math.round(db*0.35+185))},${a})`);
+            }
+          }
+        }
+        p(ctx, Math.round(nx-1), Math.round(ny-1), 'rgba(255,255,255,0.68)');
+      }
+    }
+
+    function drawDrink72(ctx, drink, t, opts = {}) {
+      const fill = opts.fill !== undefined ? Math.max(0, Math.min(1, opts.fill)) : 1;
+      const showGarnish = opts.showGarnish !== undefined ? opts.showGarnish : true;
+      const showIce = opts.showIce !== undefined ? opts.showIce : true;
+      const showRim = opts.showRim !== undefined ? opts.showRim : true;
+      const showFloat = opts.showFloat !== undefined ? opts.showFloat : true;
+      const showFoam = opts.showFoam !== undefined ? opts.showFoam : true;
+      const showShadow = opts.shadow !== false;
+
+      const spec = getGlass72(drink.glass);
+      const cx = spec.cx;
+      const mainPal = buildPal(drink.color);
+      const [dr, dg, db] = hexToRgb(drink.color);
+      const floatPal = (showFloat && drink.floatColor) ? buildPal(drink.floatColor) : null;
+      const glassDark = 'rgba(24, 18, 28, 0.84)';
+      const glassMid  = 'rgba(130, 168, 192, 0.72)';
+      const glassHi   = 'rgba(208, 238, 252, 0.88)';
+      const glassSpec = 'rgba(246, 253, 255, 0.94)';
+
+      const liqFullSpan = Math.max(4, spec.liqBot - spec.liqTop);
+      const curTop = Math.round(spec.liqBot - liqFullSpan * fill);
+
+      if (showShadow) {
+        const sy = spec.hasStem ? spec.footY + 2 : spec.baseBot + 2;
+        const srx = spec.hasStem ? spec.footRx + 2 : Math.round(spec.hwAt(spec.baseBot)) + 5;
+        drawAlphaShadow(ctx, cx + (spec.handle ? 2 : 0), sy, srx, 3.6);
+      }
+
+      if (fill > 0.05 && (drink.glass === 'tiki' || drink.glass === 'copper' || (drink.glass === 'highball' && (drink.ice === 'crushed' || drink.foam === 'tall_white')))) {
+        const strawCol = drink.glass === 'tiki' ? '#f43f5e' : (drink.glass === 'copper' ? '#f59e0b' : '#22c55e');
+        if (drink.foam === 'tall_white') {
+          rect(ctx, cx + 3, 5 + Math.round((1 - fill) * 5), 2, 10, '#f8fafc');
+          p(ctx, cx + 4, 7 + Math.round((1 - fill) * 5), '#94a3b8');
+        } else {
+          for (let k = 0; k < 20; k++) {
+            const sx = cx + 5 + Math.floor(k * 0.40), sy = spec.rimY + 3 - k;
+            const stripe = ((k >> 1) % 2 === 0);
+            rect(ctx, sx, sy, 3, 1, stripe ? '#f8fafc' : strawCol);
+            p(ctx, sx + 2, sy, stripe ? '#cbd5e1' : '#1e293b');
+          }
+        }
+      }
+
+      if (drink.steam && fill > 0.08) {
+        for (let s = 0; s < 3; s++) {
+          const baseX = cx - 8 + s * 8;
+          for (let k = 0; k < 14; k++) {
+            const phase = (t * 4.5 + s * 3.1 + k * 0.45);
+            const wy = Math.floor(spec.rimY - 5 - ((k + t * 5 + s * 4) % 18));
+            const wx = Math.round(baseX + Math.sin(phase) * 2.2);
+            if (wy >= 4 && wy <= spec.rimY - 5) {
+              const fade = (1 - (spec.rimY - 5 - wy) / 19) * fill;
+              if (fade * 16 > BAYER4[wy & 3][wx & 3]) p(ctx, wx, wy, `rgba(255,248,238,${(fade*0.72).toFixed(2)})`);
+            }
+          }
+        }
+      }
+
+      if (spec.hasStem) {
+        for (let y = spec.liqBot; y <= spec.stemBot; y++) {
+          p(ctx, cx-2, y, glassDark); p(ctx, cx-1, y, 'rgba(238,250,255,0.88)');
+          p(ctx, cx, y, 'rgba(170,214,234,0.68)'); p(ctx, cx+1, y, 'rgba(110,148,172,0.62)'); p(ctx, cx+2, y, glassDark);
+        }
+        for (let y = Math.floor(spec.footY-3); y <= Math.ceil(spec.footY+3); y++) for (let x = Math.floor(cx-spec.footRx); x <= Math.ceil(cx+spec.footRx); x++) {
+          const dx = (x-cx)/spec.footRx, dy = (y-spec.footY)/2.8;
+          if (dx*dx + dy*dy <= 1.0) p(ctx, x, y, `rgba(195,232,248,${(0.34 + (1 - Math.abs(dx+0.24)*0.9)*0.36).toFixed(2)})`);
+        }
+        ellipseOutline(ctx, cx, spec.footY, spec.footRx, 2.8, glassDark, 2);
+        ellipseOutline(ctx, cx, spec.footY - 1, spec.footRx - 1, 2.2, 'rgba(232,248,255,0.75)', 1);
+      }
+
+      if (spec.handle) {
+        const hw0 = Math.round(spec.hwAt(45)), isCop = drink.glass === 'copper';
+        const hMid = isCop ? '#d97706' : 'rgba(165,205,226,0.52)', hHi = isCop ? '#fef08a' : 'rgba(238,250,255,0.85)', hOut = isCop ? '#3b1808' : glassDark;
+        for (let deg = -82; deg <= 82; deg += 3) {
+          const rad = deg * Math.PI / 180;
+          rect(ctx, Math.round(cx + hw0 + Math.cos(rad)*9)-2, Math.round(52 + Math.sin(rad)*13)-2, 5, 5, hOut);
+        }
+        for (let deg = -82; deg <= 82; deg += 3) {
+          const rad = deg * Math.PI / 180, hx = Math.round(cx + hw0 + Math.cos(rad)*9), hy = Math.round(52 + Math.sin(rad)*13);
+          rect(ctx, hx-1, hy-1, 3, 3, hMid); p(ctx, hx-1, hy-1, hHi);
+        }
+      }
+
+      if (!spec.opaque) {
+        const upperStop = fill > 0.02 ? curTop : spec.liqBot;
+        for (let y = spec.rimY; y < upperStop; y++) {
+          const hw = Math.round(spec.hwAt(y)) - 1;
+          for (let x = cx - hw; x <= cx + hw; x++) if (((x + y) & 1) === 0) p(ctx, x, y, 'rgba(210,240,255,0.08)');
+        }
+        ellipseOutline(ctx, cx, spec.rimY, Math.round(spec.hwAt(spec.rimY)), spec.rimRy, glassMid, 1);
+      }
+
+      if (spec.opaque) {
+        const hw = Math.round(spec.hwAt(40));
+        if (fill > 0.04) {
+          const topPal = fill > 0.5 ? mainPal.slice(2) : mainPal.slice(0, 4);
+          fillEllipseDither(ctx, cx, spec.rimY + 1 + Math.round((1 - fill) * 2), hw - 1.5, 3.0, topPal, 'horiz');
+        } else {
+          fillEllipseDither(ctx, cx, spec.rimY + 2, hw - 1.5, 2.8, ['#1a0e0a','#2b1711','#3d2219'], 'horiz');
+        }
+        if (drink.glass === 'tiki') {
+          const tikiPal = ['#2e1308','#572611','#823f1d','#ad5b2e','#d17e47','#f0aa6e'];
+          for (let y = 26; y <= 78; y++) {
+            const curHw = Math.round(hw + Math.sin(((y-26)/52)*Math.PI)*1.4);
+            for (let x = cx - curHw; x <= cx + curHw; x++) {
+              const u = (x - (cx - curHw)) / (2 * curHw);
+              let lum = 0.84 - Math.abs(u - 0.34) * 1.25 - ((y===31||y===32||y===72||y===73)?0.35:0);
+              p(ctx, x, y, tikiPal[bayerIdx(x, y, lum, tikiPal.length)]);
+            }
+            p(ctx, cx-curHw-1, y, '#1c0b05'); p(ctx, cx+curHw+1, y, '#1c0b05');
+          }
+          rect(ctx, cx-12, 36, 24, 4, '#2e1308'); rect(ctx, cx-11, 35, 22, 1, '#e89d61');
+          fillEllipseDither(ctx, cx-7, 44, 4.2, 3.0, ['#2e1308','#d99b52','#fef08a'], 'tl'); rect(ctx, cx-8, 43, 2, 2, '#1c0b05');
+          fillEllipseDither(ctx, cx+7, 44, 4.2, 3.0, ['#2e1308','#d99b52','#fef08a'], 'tl'); rect(ctx, cx+6, 43, 2, 2, '#1c0b05');
+          rect(ctx, cx-3, 44, 6, 11, '#572611'); rect(ctx, cx-2, 44, 3, 10, '#c4723d'); rect(ctx, cx-5, 52, 10, 3, '#6e3317');
+          rect(ctx, cx-11, 58, 22, 10, '#2e1308');
+          for (let tx = cx-9; tx <= cx+7; tx += 4) { rect(ctx, tx, 59, 3, 4, '#f5deb3'); rect(ctx, tx, 64, 3, 3, '#e8c996'); }
+          ellipseOutline(ctx, cx, 78, hw, 2.8, '#1c0b05', 2); ellipseOutline(ctx, cx, 26, hw, 3.0, '#f0aa6e', 2);
+        } else {
+          const copPal = ['#36120a','#692516','#9e3e24','#cc623d','#eb946a','#ffd2b3'];
+          for (let y = 31; y <= 76; y++) {
+            for (let x = cx - hw; x <= cx + hw; x++) {
+              const u = (x - (cx - hw)) / (2 * hw);
+              let lum = 0.88 - Math.abs(u - 0.30)*1.45 + ((u>0.72&&u<0.84)?0.25:0) + ((((x>>2)*17+(y>>2)*31)&7)===0?0.08:-0.04);
+              p(ctx, x, y, copPal[bayerIdx(x, y, lum, copPal.length)]);
+            }
+            p(ctx, cx-hw-1, y, '#240b06'); p(ctx, cx+hw+1, y, '#240b06');
+          }
+          rect(ctx, cx-hw+4, 35, 2, 34, '#ffe5d1'); rect(ctx, cx-hw+5, 37, 1, 28, '#ffffff');
+          for (const [dx,dy] of [[cx-3,42],[cx+6,47],[cx-1,57],[cx+8,61],[cx+3,51]]) { p(ctx, dx, dy, '#ffffff'); p(ctx, dx, dy+1, '#bae6fd'); }
+          ellipseOutline(ctx, cx, 76, hw, 2.6, '#240b06', 2); ellipseOutline(ctx, cx, 31, hw, 3.1, '#ffe5d1', 2);
+        }
+      } else {
+        if (!spec.hasStem) {
+          for (let y = spec.liqBot - 1; y <= spec.baseBot; y++) {
+            const hw = Math.round(spec.hwAt(y));
+            for (let x = cx - hw + 1; x <= cx + hw - 1; x++) {
+              const u = (x - (cx - hw)) / (2 * hw), v = (y - (spec.liqBot - 1)) / (spec.baseBot - spec.liqBot + 1);
+              let col = 'rgba(155, 198, 222, 0.28)';
+              if (fill > 0.04 && v < 0.42 && u > 0.16 && u < 0.84) {
+                const ca = (1 - Math.abs(u - 0.45)*1.6) * 0.55 * Math.min(1, fill * 1.8);
+                col = `rgba(${dr},${dg},${db},${Math.max(0.16, ca).toFixed(2)})`;
+              } else if (v > 0.65 && u > 0.22 && u < 0.72) col = bayerIdx(x, y, 0.7, 2) ? 'rgba(210,240,255,0.44)' : 'rgba(145,186,210,0.30)';
+              else if (u < 0.20) col = 'rgba(218,244,255,0.52)';
+              else if (u > 0.84) col = 'rgba(42,60,76,0.38)';
+              p(ctx, x, y, col);
+            }
+          }
+        }
+
+        if (fill > 0.02) {
+          const curSpan = Math.max(2, spec.liqBot - curTop);
+          const floatSpan = (floatPal && fill > 0.25) ? Math.max(4, Math.round(curSpan * 0.28)) : 0;
+          const curveAmp = spec.hasStem ? 0 : 2.2;
+          for (let y = curTop; y <= spec.liqBot + Math.ceil(curveAmp); y++) {
+            const hw = Math.round(spec.hwAt(Math.min(y, spec.liqBot))) - 1;
+            if (hw < 1) continue;
+            for (let x = cx - hw; x <= cx + hw; x++) {
+              const u = hw > 0 ? (x - (cx - hw)) / (2 * hw) : 0.5;
+              if (y > spec.liqBot + Math.round(Math.sin(u * Math.PI) * curveAmp)) continue;
+              const v = (y - curTop) / (curSpan + curveAmp);
+              let activePal = mainPal;
+              if (floatSpan > 0) {
+                const dy = y - curTop;
+                if (dy < floatSpan - 3) activePal = floatPal;
+                else if (dy <= floatSpan + 3) activePal = (((dy - (floatSpan - 3)) / 6) * 16 > BAYER4[y & 3][x & 3]) ? mainPal : floatPal;
+              }
+              let lum = 0.86 - Math.abs(u - 0.37)*1.12 - v*0.28 + ((!spec.hasStem && v>0.8 && u>0.2 && u<0.78)?0.22:0) - ((u<0.1||u>0.9)?0.24:0);
+              p(ctx, x, y, activePal[bayerIdx(x, y, lum, activePal.length)]);
+              if (showIce && drink.ice === 'crushed' && v < 0.76 && (((x*13 + y*29) ^ (x*7)) & 63) < 3) p(ctx, x, y, 'rgba(240,252,255,0.22)');
+            }
+          }
+          const topPal = (floatSpan > 0 ? floatPal : mainPal).slice(2);
+          const surfHw = Math.max(2, spec.hwAt(Math.min(curTop, spec.liqBot)) - 1.5);
+          fillEllipseDither(ctx, cx, curTop, surfHw, Math.max(1.6, spec.rimRy - 0.3), topPal, 'horiz');
+        }
+
+        if (showIce && (fill > 0.05 || drink.ice === 'sphere' || drink.ice === 'cubes')) {
+          if (drink.ice === 'sphere') {
+            const sphereY = Math.min(spec.liqBot - 9, curTop + 7);
+            drawCrystalSphere(ctx, cx + 1, sphereY, 9.5, fill > 0.05 ? curTop : spec.liqBot + 2);
+          } else if (drink.ice === 'cubes' && fill > 0.06) {
+            drawCrystalCubes(ctx, drink, spec, curTop);
+          }
+        }
+
+        if (drink.bubbles && fill > 0.12) {
+          const span = Math.max(4, spec.liqBot - curTop - 3);
+          const count = drink.glass === 'flute' ? 10 : 7;
+          for (let b = 0; b < count; b++) {
+            const by = Math.floor(spec.liqBot - 2 - ((t * 9 + b * 6.7) % span));
+            if (by <= curTop) continue;
+            const bhw = Math.max(2, Math.round(spec.hwAt(by)) - 3);
+            p(ctx, cx - bhw + ((b * 7 + (by >> 2)) % Math.max(1, bhw * 2)), by, 'rgba(255,255,255,0.88)');
+          }
+        }
+      }
+
+      if (showIce && drink.ice === 'crushed' && fill > 0.08) {
+        drawTranslucentCrushedIce(ctx, drink, spec, Math.round((1 - fill) * 4));
+      }
+
+      if (showFoam && drink.foam && fill > 0.08) {
+        const foamPals = {
+          white:['#c9c4b8','#e8e4d8','#f7f5ee','#ffffff'], pink:['#e0a4b4','#f5ced9','#fff0f4','#ffffff'],
+          crema:['#6e4124','#9c6338','#c78c54','#e5b77c','#f7dbb0'], cream:['#cfc4ad','#ebe3cf','#faf6eb','#ffffff'],
+          orange:['#d95816','#f97316','#fb923c','#fdba74','#ffedd5'], tall_white:['#b5b3c2','#dadbe3','#f0f0f2','#faf9f5','#ffffff']
+        };
+        const fPal = foamPals[drink.foam] || foamPals.white;
+        if (drink.foam === 'tall_white' && fill > 0.72) {
+          const hw = Math.round(spec.hwAt(spec.rimY)), drop = Math.round((1 - fill) * 14);
+          for (let y = spec.rimY - 16 + drop; y <= spec.rimY + 2; y++) {
+            const topC = y < spec.rimY - 11 + drop ? Math.sqrt(Math.max(0, 1 - Math.pow((spec.rimY - 11 + drop - y) / 5.5, 2))) : 1;
+            const fhw = Math.round((hw - 1) * topC);
+            for (let x = cx - fhw; x <= cx + fhw; x++) {
+              const u = fhw > 0 ? (x - (cx - fhw)) / (2 * fhw) : 0.5, v = (y - (spec.rimY - 16 + drop)) / 18;
+              p(ctx, x, y, fPal[bayerIdx(x, y, 0.96 - Math.max(0, u - 0.32)*0.78 - v*0.14, fPal.length)]);
+            }
+            if (fhw > 1) { p(ctx, cx-fhw-1, y, '#8f93a6'); p(ctx, cx+fhw+1, y, '#6e7285'); }
+          }
+        } else {
+          const thick = Math.max(2, Math.round(5 * Math.min(1, fill + 0.2)));
+          const bandTop = Math.max(spec.rimY - 1, curTop - thick + 2), bandBot = curTop + 2;
+          for (let y = bandTop; y <= bandBot; y++) {
+            const hw = Math.max(2, Math.round(spec.hwAt(Math.max(y, spec.rimY))) - 1);
+            for (let x = cx - hw; x <= cx + hw; x++) {
+              const u = (x - (cx - hw)) / (2 * hw), v = (y - bandTop) / Math.max(1, bandBot - bandTop);
+              p(ctx, x, y, fPal[bayerIdx(x, y, 0.92 - v*0.65 - Math.max(0, u-0.58)*0.42, fPal.length)]);
+            }
+          }
+          const topHw = Math.max(2, spec.hwAt(Math.max(bandTop, spec.rimY)) - 1.5);
+          fillEllipseDither(ctx, cx, bandTop, topHw, Math.max(1.8, spec.rimRy - 0.3), fPal.slice(1), 'tl');
+        }
+      }
+
+      if (showGarnish) {
+        for (let i = 0; i < drink.garnishes.length; i++) drawGarnish72(ctx, drink.garnishes[i], drink, spec, curTop);
+      }
+
+      if (!spec.opaque) {
+        const wallBot = spec.hasStem ? spec.liqBot : spec.baseBot - 1;
+        for (let y = spec.rimY; y <= wallBot; y++) {
+          const hw = Math.round(spec.hwAt(y));
+          p(ctx, cx-hw-1, y, glassDark); p(ctx, cx-hw, y, glassHi); p(ctx, cx+hw, y, glassMid); p(ctx, cx+hw+1, y, glassDark);
+        }
+        if (!spec.hasStem) {
+          const bHw = Math.round(spec.hwAt(spec.baseBot));
+          ellipseOutline(ctx, cx, spec.baseBot - 1, bHw, 2.5, glassDark, 2);
+          ellipseOutline(ctx, cx, spec.baseBot - 2, bHw - 0.5, 2.2, 'rgba(182,222,242,0.75)', 2);
+        }
+        if (spec.cutCrystal) {
+          for (let k = -1; k <= 1; k++) for (let d = 0; d < 6; d += 2) {
+            p(ctx, cx + k*9 - d, 56 + d, 'rgba(255,245,235,0.22)'); p(ctx, cx + k*9 + d, 56 + d, 'rgba(255,245,235,0.14)');
+          }
+        }
+        ellipseOutline(ctx, cx, spec.rimY, Math.round(spec.hwAt(spec.rimY)), spec.rimRy, 'rgba(240,252,255,0.92)', 2);
+        const hiStart = spec.rimY + 4, hiEnd = spec.hasStem ? spec.liqBot - 5 : spec.liqBot - 4, gapY = Math.round((hiStart + hiEnd) * 0.48);
+        for (let y = hiStart; y <= hiEnd; y++) {
+          if (Math.abs(y - gapY) <= 1) continue;
+          const hw = Math.round(spec.hwAt(y)); if (hw < 4) continue;
+          rect(ctx, cx - hw + 2, y, 2, 1, y < gapY ? glassSpec : 'rgba(242,251,255,0.75)');
+        }
+        if (!spec.hasStem) {
+          const rHw = Math.round(spec.hwAt(spec.liqTop + 6));
+          rect(ctx, cx + rHw - 2, spec.liqTop + 2, 1, Math.max(8, spec.liqBot - spec.liqTop - 10), 'rgba(182,221,242,0.48)');
+        }
+        if (drink.glass === 'highball' && (drink.ice === 'crushed' || drink.bubbles) && fill > 0.1) {
+          for (const [dx, dy] of [[cx-6,36],[cx+7,41],[cx-4,53],[cx+8,59],[cx-7,64]]) { p(ctx, dx, dy, '#ffffff'); p(ctx, dx, dy+1, 'rgba(155,226,245,0.85)'); }
+        }
+      }
+
+      if (showRim && drink.rim) {
+        const rHw = Math.round(spec.hwAt(spec.rimY)), c1 = drink.rim === 'salt' ? '#ffffff' : '#fffbeb', c2 = drink.rim === 'salt' ? '#dbeafe' : '#fde68a';
+        for (let deg = 0; deg <= 180; deg += 5) {
+          const rad = deg * Math.PI / 180, rx = Math.round(cx + Math.cos(rad)*rHw), ry = Math.round(spec.rimY + Math.sin(rad)*spec.rimRy);
+          rect(ctx, rx, ry - 1, 2, 2 + (((rx*7)%3)>1 ? 1 : 0), (deg%10===0) ? c1 : c2);
+        }
+      }
+      if (fill > 0.15 && Math.sin(t * 2.4 + drink.id.length) > 0.35) {
+        const gx = cx - Math.round(spec.hwAt(spec.rimY)) + 3, gy = spec.rimY + 2;
+        p(ctx, gx, gy, '#ffffff');
+        p(ctx, gx-1, gy, 'rgba(186,230,253,0.8)'); p(ctx, gx+1, gy, 'rgba(186,230,253,0.8)');
+        p(ctx, gx, gy-1, 'rgba(186,230,253,0.8)'); p(ctx, gx, gy+1, 'rgba(186,230,253,0.8)');
+      }
+    }
+
+    
+function decodeDrink(arr) {
+      return {
+        id: arr[0], name: arr[1], zh: arr[2], cat: arr[3], batch: arr[4],
+        mocktail: !!arr[5], warm: !!arr[6], abv: arr[7],
+        s5: arr[8].split('').map(Number),
+        img: String(arr[9] || '').replace(/\*\*/g, ''),
+        glass: GLASSES[arr[10]] || 'rocks',
+        color: arr[11] || '#d89b3c',
+        floatColor: arr[12] || '',
+        ice: ICES[arr[13]] || 'none',
+        foam: FOAMS[arr[14]] || '',
+        bubbles: !!arr[15],
+        steam: !!arr[16],
+        rim: RIMS[arr[17]] || '',
+        garnishes: arr[18] || [],
+        ings: (arr[19] || []).map(x => ({ kind: x[0], color: x[1], label: x[2] })),
+        steps: String(arr[20] || 'pigs').split('').filter(ch => STEP_DUR[ch])
+      };
+    }
+const FULL_DETAILS = {"mulled-wine":["还没端到嘴边，橙皮和肉桂的暖香就先钻进鼻腔。入口是红酒煮过后的温润果甜，苹果和丁香把单宁软化得服服帖帖，喝下去手心和胃都跟着暖起来。",["干红葡萄酒 300ml","半颗橙子切片（去白筋防苦）","1","3 颗苹果切块","1 根肉桂棒","1 颗八角","2–3 颗丁香","蜂蜜或红糖（可加 15ml 白兰地或橙味利口酒提香） 20–30g"],"Simmer（小锅慢煮，约 65–75°C 刚冒小泡即关火，切忌煮沸，盖盖焖泡 10–15 分钟后滤入耐热把杯或马克杯）。肉桂棒 + 鲜橙片装饰。","最早在古罗马时期诞生，人们用香料和蜂蜜温热葡萄酒来熬过漫长寒冬，如今成了冬天最温柔的仪式感。"],"hot-toddy":["威士忌被热水激发出焦糖木香，混着蜂蜜的温润甜和一点点柠檬酸，没有冷饮的冰冷刺激，一口喝进胃里像披了件刚烘干的毛衣。",["威士忌 45ml","蜂蜜 15–20ml","鲜榨柠檬汁 15ml","滚烫热水 90–120ml","1 根肉桂棒或 2 颗丁香插柠檬片"],"Build（马克杯或耐热把杯先用热水温杯后倒掉，放入蜂蜜加少许热水搅匀化开，倒入威士忌、柠檬汁和余下热水轻搅）。插丁香的柠檬片 + 肉桂棒装饰。","18 世纪苏格兰酒馆的冬日救星，传说最初是为了中和粗糙威士忌的辣感，后来成了全世界的冬夜安慰饮。"],"irish-coffee":["不要用吸管，直接对着杯沿喝——让滚烫带着麦芽甜香的黑咖啡穿过冰凉绵密的奶油层一起进嘴，冰火两重天的丝滑感无可替代。",["爱尔兰威士忌 50ml","滚烫现煮黑咖啡 120ml","1 茶匙红糖（约 7–10g）","轻打发至微稠流心状的淡奶油（不加糖） 50ml"],"Build + Float（耐热高脚把杯温杯，倒入红糖和热咖啡搅匀融化，加入威士忌，用勺背把半打发淡奶油缓缓浮在最顶部不要搅散）。可磨少许肉豆蔻点缀。","1943 年爱尔兰福因斯水上机场餐厅主厨 Joe Sheridan 为被暴风雪困住的旅客调出这杯酒，旅客惊呼问是不是巴西咖啡，他笑答“不，这是爱尔兰咖啡”。"],"sangria":["满满一壶泡满鲜果的红宝石酒液，果汁甜香把红酒的涩感全部中和掉，带着一点轻快气泡，喝起来像果茶一样毫无负担。",["红葡萄酒 300ml","白兰地或橙味利口酒（居家可省） 30ml","半颗橙子切片 + 半颗苹果切丁 + 少量莓果或水蜜桃","糖浆 15ml","饮用前补 90ml 苏打水或雪碧"],"Build（水果加糖与红酒提前放冰箱冷藏浸泡至少 1 小时，喝时加冰倒入大肚红酒杯，顶部补苏打水提气）。水果块直接作装饰。","源自西班牙与葡萄牙，名字来自西班牙语“Sangre（血液）”，是地中海夏夜餐桌永远少不了的那一壶共享欢喜。"],"old-fashioned":["第一口先闻到清甜橙皮油，接着波本的焦糖橡木包裹着苦精的香料骨架，冰球融得极慢，能陪你安安静静聊完半小时。",["波本或黑麦威士忌 60ml","2:1 浓糖浆（或 1 颗方糖加几滴水彻底化开） 5ml","Angostura 苦精 2–3 滴"],"Stir 或杯中直接组装（大岩石杯放 1 颗大冰球或大透明方冰，倒入所有材料顺滑搅拌 25–30 秒至冰凉微稀）。橙皮朝杯面拧出精油并轻抹杯沿，配酒渍樱桃。","1806 年“Cocktail（鸡尾酒）”一词最早指的就是烈酒+糖+水+苦精；后来花样越来越多，老酒客干脆喊“给我来杯老式做法（The Old-Fashioned way）”。"],"manhattan":["黑麦的胡椒辛辣被红味美思的草药果干甜味温柔包住，丝滑稠润得像天鹅绒，喝完嘴里留着干净的木质草本余韵。",["黑麦威士忌 60ml","甜味美思 30ml","Angostura 苦精 2 滴"],"Stir（加冰搅拌 30 秒，滤入提前冰镇的鸡尾酒杯 Coupe，无冰纯饮）。黑樱桃装饰。","诞生于 1870 年代纽约曼哈顿俱乐部，流传丘吉尔的母亲曾在此设宴推出这杯酒。"],"whiskey-sour":["如果加了蛋白，最上层是云朵般的绵密泡沫；鲜柠檬的明亮酸度正好切开波本的甜，像一块带着酒香的柠檬奶油慕斯，丝毫不觉得辣喉。",["波本威士忌 60ml","鲜榨柠檬汁 30ml","糖浆 15–20ml","蛋白（可选） 15ml"],"Dry Shake（加蛋白时先无冰摇 10 秒，再加冰摇匀）或直接 Shake（不加蛋白），双重过滤入带大冰块的岩石杯。泡沫上点 2 滴 Angostura 苦精拉花或配柠檬角。","最早记录于 1862 年 Jerry Thomas 的经典酒谱书《调酒师指南》，是威士忌走入大众味蕾的完美桥梁。"],"boulevardier":["把 Negroni 里的金酒换成波本威士忌后，草本苦橙味里多了烤玉米橡木的暖意，苦得更深沉也更温柔。",["波本威士忌 45ml","Campari 30ml","甜味美思 30ml"],"Stir（加冰搅拌 25–30 秒，滤入放了大冰块的岩石杯）。橙皮 twist。","1927 年住在巴黎的美国作家 Erskine Gwynne 创办杂志《Boulevardier》时，请传奇酒吧 Harry's New York Bar 为他创作的“威士忌版内格罗尼”。"],"mint-julep":["把鼻子凑近吸管就能闻到铺天盖地的清凉薄荷，碎冰让整杯酒冷得杯壁挂满白霜，喝起来凉透喉咙，吞下去才泛起波本的暖甜。",["波本威士忌 60ml","10–12 片新鲜薄荷叶","2:1 糖浆（或 2 颗方糖加少许水） 15ml"],"Build（铜杯或厚玻璃杯中放入薄荷与糖浆轻轻按压 2 下释放香气勿捣烂，填满碎冰，倒入威士忌用吧勺上下提拉搅匀至杯壁结霜，补碎冰堆成小雪山）。插一把蓬松薄荷枝与吸管。","肯塔基赛马会的官方传统饮品，每年比赛日单日就能卖出十多万杯。"],"sazerac":["没有冰块的纯饮，入口先撞上苦艾酒若隐若现的八角茴香凉意，随后 Peychaud's 苦精特有的花果香料托着黑麦的烈感滑过喉咙。",["黑麦威士忌 60ml","2:1 浓糖浆（或 1 颗方糖） 5ml","Peychaud's 苦精 3 滴","少许苦艾酒（Absinthe）涮杯"],"Stir（冰镇岩石杯倒入几滴苦艾酒转匀润壁后倒掉多余液体；调酒杯中将糖浆、苦精与威士忌加冰搅匀，滤入涮好苦艾酒的无冰岩石杯）。柠檬皮朝杯面挤出精油后丢弃或挂边（不摩擦杯口）。","1838 年左右诞生于美国新奥尔良，常被视为美国最古老的鸡尾酒之一，曾是新奥尔良官方城市鸡尾酒。"],"vieux-carr":["五种香气各自成团却毫不打架——威士忌的辛辣、干邑的果干圆润、味美思的甜、廊酒的蜂蜜草药，像一场在舌尖缓慢展开的小型爵士乐。",["黑麦威士忌 30ml","干邑 30ml","甜味美思 30ml","廊酒（Bénédictine） 7.5ml","Peychaud's 苦精 + 2 滴 Angostura 苦精 2 滴"],"Stir（加冰充分搅拌，滤入放了大冰块的岩石杯）。柠檬皮 twist 或酒渍樱桃。","1938 年新奥尔良法语区（法文就叫 Vieux Carré）Monteleone 酒店首席调酒师 Walter Bergeron 创作。"],"penicillin":["嘴唇还没碰到酒，艾雷岛威士忌的篝火泥煤烟熏味先扑到脸上；接着喝到暖烘烘的生姜辣意、温柔蜂蜜和提神柠檬酸，名字真没取错——很像一帖情绪退烧药。",["调和苏格兰威士忌 60ml","鲜榨柠檬汁 22.5ml","蜂蜜姜汁糖浆（或蜂蜜水+现捣鲜姜） 22.5ml","艾雷岛单一麦芽威士忌（浮顶） 7.5ml"],"Shake + Float（前三种加冰用力摇匀，双重过滤入带大冰块的岩石杯；艾雷岛威士忌沿勺背轻浮在表面不要搅动）。糖渍姜片或柠檬皮装饰。","2005 年调酒师 Sam Ross 在纽约 Milk & Honey 创作，原本想做一款带着蜂蜜生姜暖意的威士忌酸，意外成为二十一世纪最著名的现代经典之一。"],"whisky-highball":["细密炸裂的气泡把威士忌的麦芽和橡木香一路托上鼻尖，入口冰凉利落、完全没有甜腻负担，喝完长出一口气特别解乏。",["冰镇威士忌 45ml","冰镇强气泡苏打水（比例约 1:3） 135–150ml"],"Build（高球杯塞满大块晶莹硬冰；先倒威士忌轻搅几圈冰透酒液，再贴杯壁缓缓倒入强气泡苏打水，用长勺从杯底轻提一下即可，切勿狂搅）。柠檬皮朝杯面拧香可放入或丢弃。","日本三得利战后把这款英式“威士忌兑气泡水”普及到每一家居酒屋，成了无数打工人推开家门前的第一声“辛苦了”。"],"gin-and-tonic":["金酒的杜松子松树清香钻进带有奎宁微微苦韵的气泡水里，青柠角一挤，清亮干脆像傍晚吹过阳台的一阵凉风，怎么喝都不腻。",["冰镇金酒 45ml","冰镇优质汤力水（约 1:3） 120–150ml","1–2 块新鲜青柠角（或黄瓜片","迷迭香视金酒风格）"],"Build（高球杯或大肚杯加满大硬冰，先倒金酒，沿杯壁轻倒冰镇汤力水，从杯底轻轻提拉一圈保留气泡）。青柠角挤几滴汁后丢入杯中。","19 世纪驻印度的英国人为吞下预防疟疾的极苦奎宁水（汤力水），加进金酒、青柠和糖，歪打正着发明了人类最耐喝的夏日救星。"],"gimlet":["如果说金汤力是拉长放松的散步，Gimlet 就是把金酒和青柠浓缩成极亮的一道闪电——冰冷、锋利、酸甜干净得没有一丝多余水分。",["金酒 60ml","鲜榨青柠汁 22.5ml","糖浆（传统派也可用 Rose's Lime Cordial 青柠露代替果汁+糖） 15–22.5ml"],"Shake（全部材料加冰大力摇匀 10 秒，双重过滤入提前冷冻的鸡尾酒杯 Coupe，不加冰纯饮）。青柠轮或青柠皮装饰。","传说是 19 世纪末英国海军外科医生 Thomas Gimlette 为了让水手喝下预防坏血病的青柠汁，将其混入每日配给的金酒中。"],"negroni":["红宝石色的酒液，第一口是金巴利的橙皮烈苦砸过来，停两秒后甜味美思的焦糖草本甜和金酒的松香立刻从舌根回甘上来，越喝越上瘾。",["金酒 30ml","Campari 30ml","甜味美思（等比例 1:1:1） 30ml"],"Stir 或杯中组装（岩石杯放 1 颗大冰块或调酒杯 Stir 后滤入大冰岩石杯，搅拌至冰凉顺滑）。橙皮拧油擦抹杯口后放入，或切新鲜橙片。","1919 年佛罗伦萨的 Camillo Negroni 伯爵嫌常喝的 Americano 太清淡，请调酒师把苏打水换成金酒，从此诞生了世界上最著名的等比例鸡尾酒。"],"dry-martini":["冷到像咬住一块液态水晶。没有任何糖分和果汁打扰，只有冷冽的杜松子松香、橄榄微咸或柠檬皮的清新油脂。",["金酒 60–75ml","干味美思（常规 5:1，极干可调至更少；伏特加版宜用少量干味美思） 10–15ml"],"Stir（加大量硬冰搅拌 30 秒至极冷丝滑，滤入预冻过的马天尼杯，切记不能摇，摇碎冰碴会变浑浊水垮）。1–3 颗盐水绿橄榄或柠檬皮拧香（柠檬皮不擦杯沿）。","丘吉尔曾调侃“做马天尼时对着干味美思瓶子鞠一躬就够了”；这杯极简之王从来考的都是酒温与比例分寸。"],"tom-collins":["金酒的植物清香把普通的鲜榨气泡柠檬水变得立体起来，解渴到几乎忘了里面有酒，尤其适合怕烈酒味的新手。",["金酒 45ml","鲜榨柠檬汁 30ml","糖浆 15ml","苏打水加满（约 60–90ml）"],"Shake + Top 或 Build（将金酒、柠檬汁、糖浆加冰短暂摇匀倒入加满大冰块的高球杯，顶部补足冰镇苏打水轻搅一下；若居家懒得摇，直接在冰高球杯中搅匀前三种再加苏打水亦可）。柠檬片 + 樱桃装饰。","1874 年纽约流传一个整蛊恶作剧：“你见过 Tom Collins 吗？他在隔壁酒吧骂你呢！”——气冲冲跑去酒吧问时，调酒师刚好端出这杯爽口酒来消火。"],"last-word":["明明是四样性格极其张扬的重口味材料凑在一起——杜松子、55度修道院草药酒、黑樱桃核仁甜、尖锐青柠酸——却像四个高手合奏出奇异的平衡感。",["各 22.5ml 金酒","绿查特酒（Green Chartreuse）","黑樱桃利口酒（Maraschino）","鲜榨青柠汁（四等分 1:1:1:1）"],"Shake（四样材料等量加冰用力摇匀，双重过滤入冰镇鸡尾酒杯）。通常无装饰或点一颗酒渍樱桃。","诞生于禁酒令前的底特律运动俱乐部，沉寂半个多世纪后在 2004 年被西雅图调酒师 Murray Stenson 翻红，掀起现代四等分鸡尾酒热潮。"],"french-75":["细密的香槟气泡托着金酒柠檬的酸甜瞬间冲上来，既明亮又优雅，端在手里就自带聚光灯下的欢呼氛围，不过小心它喝起来太顺口容易上头。",["金酒 30–45ml","鲜榨柠檬汁 15–22.5ml","糖浆 15ml","干型香槟或起泡酒加满（约 60ml）"],"Shake + Top（金酒、柠檬汁、糖浆加冰摇匀，滤入冰镇香槟笛杯，再用冰镇香槟加满）。长条柠檬皮螺旋装饰。","一战时期在巴黎命名，调酒师打趣说喝下它的痛快后劲“就像被法军 75 毫米野战炮击中一样”。"],"aviation":["如黄昏晴空般的淡紫蓝色，一入口先是紫罗兰的优雅花香，紧接着柠檬酸度提神，黑樱桃的淡淡杏仁核香留在尾调，轻盈得像飘在云端。",["金酒 45ml","黑樱桃利口酒（Maraschino） 15ml","鲜榨柠檬汁 15ml","紫罗兰利口酒（Crème de Violette） 7.5ml"],"Shake（加冰大力摇匀，双重过滤入预冻鸡尾酒杯）。品牌酒渍樱桃沉底或悬浮紫罗兰小花。","1916 年纽约调酒师 Hugo Ensslin 创作，名字致敬人类刚飞上蓝天的航空时代。"],"clover-club":["一层厚实如奶油慕斯的粉红蛋白泡沫盖在上面，喝起来先是覆盆子的鲜甜果香，然后才透出金酒清爽的植物尾巴，几乎喝不出酒精尖锐感。",["金酒 45ml","鲜榨柠檬汁 15ml","覆盆子糖浆（或 4 颗新鲜覆盆子+15ml糖浆） 15–20ml","蛋清（可选加 15ml 干味美思更平衡） 15ml"],"Dry Shake（先不加冰干摇 10 秒打发蛋清，再加冰摇匀，双重过滤入预冻鸡尾酒杯）。3 颗新鲜覆盆子串签装饰。","1880 年代费城绅士俱乐部 Clover Club 的招牌饮品，其实早在社交媒体诞生前一百多年，它就是“上桌必先看颜值”的鼻祖。"],"bees-knees":["蜂蜜温润的花香把金酒原本清冷的杜松子包裹得非常温柔，柠檬酸度又刚好撑住结构，不会甜得发粘，喝完像被春日午后的阳光晒暖了一样。",["金酒 50–60ml","鲜榨柠檬汁 22.5ml","蜂蜜糖浆（**务必先用蜂蜜:温水 2:1 调匀晾凉**） 22.5ml"],"Shake（全部加冰用力摇匀，双重过滤入预冻鸡尾酒杯）。柠檬皮 twist 喷香。","1920 年代美国禁酒令时期流行，“Bee's knees”是当时的年轻俚语，意思就是“顶呱呱、最棒的那一个”。"],"daiquiri":["甘蔗酿出的白朗姆酒遇上尖锐明亮的青柠酸和一抹糖浆，三样东西像严丝合缝的齿轮一样咬在一起，冰爽清亮、毫不拖泥带水。",["白朗姆酒 60ml","鲜榨青柠汁 22.5ml","糖浆（依青柠酸度单边微调） 15–22.5ml"],"Shake（加硬冰大力摇匀 10–12 秒，双重过滤入预冻鸡尾酒杯）。青柠轮装饰。","1898 年古巴戴基里矿区的美国工程师发现金酒喝光了，只好随手拿当地白朗姆、青柠和糖调出一杯，竟成了调酒界的“基础教科书”。"],"mojito":["每一口吸上来都是扑鼻的鲜活薄荷凉气、咬破泡沫的青柠酸香和甘蔗清甜，气泡直冲天灵盖，燥热一扫而空。",["白朗姆酒 45–60ml","鲜榨青柠汁（或半颗青柠切块） 22.5–30ml","10–12 片新鲜薄荷叶","糖浆（可用细砂糖或方糖） 15–20ml","苏打水加满"],"Build（高球杯里放青柠汁、糖浆与薄荷叶，轻轻按压一两下出香千万别碾碎，加满冰块/碎冰、倒入朗姆酒上下搅匀，再用冰镇苏打水加满轻提）。一大枝拍醒的薄荷 + 青柠角。","海明威在古巴哈瓦那 La Bodeguita 酒吧墙上留下名句：“我的莫吉托在 La Bodeguita，我的代基里在 El Floridita。”"],"dark-n-stormy":["深棕色的黑朗姆像雷暴前的乌云悬在金黄的姜汁啤酒上，搅开后是老姜冲劲十足的辛辣感撞上黑糖焦糖甜，既炸裂又痛快。",["黑朗姆酒 60ml","辛辣姜汁啤酒（Ginger Beer，非普通淡姜味汽水） 120ml","鲜榨青柠汁（或青柠角挤汁） 15ml"],"Build + Float（高球杯放满冰，倒入青柠汁和姜汁啤酒到七八分满，再将黑朗姆酒沿勺背缓缓倒在顶部形成“乌云浮顶”）。青柠角装饰。","百慕大的国民饮品，甚至 Gosling's 酒厂专门给 “Dark 'n Stormy” 注册了商标——字如其貌，风暴过后格外痛快。"],"pi-a-colada":["像一杯会让人微微放空的菠萝椰奶冰沙，浓郁的热带果甜和丝滑椰香瞬间把人拉到海边躺椅上。",["白朗姆酒 50–60ml","菠萝汁 90ml","椰浆或椰奶糖浆（Cream of Coconut，可用椰浆+少许糖浆） 30–45ml"],"Blend 或 Shake（加一杯冰打成冰沙，或加冰猛摇滤入满碎冰的飓风杯/高杯）。菠萝角 + 樱桃装饰。","波多黎各国饮，1954 年圣胡安希尔顿酒店调酒师 Ramón Marrero 花了整整三个月才调出这个让人一秒度假的配方。"],"mai-tai":["完全不是甜腻水果茶！陈年朗姆厚重的木桶香蕉酯香、烤杏仁糖浆的丝滑坚果韵和青柠锐酸三方拉扯，后劲相当扎实。",["陈年牙买加朗姆 30ml","陈年农业朗姆 30ml","橙味库拉索（Dry Curaçao） 15ml","鲜榨青柠汁 22.5ml","杏仁糖浆（Orgeat） 15ml"],"Shake（全部加碎冰大力摇匀 8–10 秒，连同碎冰直接倒入矮胖岩石杯）。一大枝新鲜薄荷 + 榨干的半个青柠壳扣作小岛装饰。","1944 年加州 Trader Vic 调出这杯酒给大溪地好友试喝，朋友一口惊呼大溪地语 “Maita'i roa ae!（太绝了！）”，名字就此定格。"],"hemingway-daiquiri":["没有一滴普通糖浆——西柚淡淡的苦甜和尖锐青柠把白朗姆撑得格外硬朗利落，只在收尾时透出黑樱桃核的微甜。",["白朗姆酒 60ml","鲜榨青柠汁 15ml","鲜榨粉红西柚汁 40ml","黑樱桃利口酒（Maraschino） 15ml"],"Shake（加冰大力摇匀，双重过滤入预冻鸡尾酒杯）。青柠轮或西柚皮装饰。","海明威因为糖尿病不能碰糖浆，在哈瓦那要求酒保去掉糖、多加朗姆并改用西柚和黑樱桃利口酒，诞生了这杯“老爹双份版”。"],"espresso-martini":["顶层是一层如天鹅绒般绵密的咖啡油脂泡沫，入口先有现萃意式浓缩的焦苦与坚果香气，伏特加隐藏得毫无酒精刺鼻感，喝完瞬间眼神清亮。",["伏特加 50ml","现萃刚冷却意式浓缩咖啡 30ml","咖啡利口酒（Kahlúa） 30ml","糖浆（视咖啡利口酒甜度微调） 5–10ml"],"Shake（加大量硬冰快狠准地猛摇 12–15 秒才能打出厚实绵密泡沫，双重过滤入预冻马天尼杯）。泡沫正中摆 3 颗完整咖啡豆（象征健康、财富、幸福）。","1983 年伦敦调酒师 Dick Bradsell 接过一位超模的点单——她直白地说要一杯“既能把我叫醒、又能把我灌晕的酒”。"],"moscow-mule":["冰透的铜杯一端起来嘴唇就先凉一截，辣姜啤酒的气泡直冲鼻尖，紧接着青柠拉回清爽，几乎喝不到伏特加本身的酒臭，只剩畅快。",["伏特加 45–60ml","鲜榨青柠汁 15–22.5ml","冰镇姜汁啤酒（Ginger Beer） 120ml"],"Build（标志性铜杯或高球杯装满冰，倒入伏特加和青柠汁，加满姜汁啤酒轻搅一圈）。青柠角 + 薄荷枝。","1941 年洛杉矶三位卖不出去库存的商人——一个卖伏特加、一个卖姜汁啤酒、一个卖滞销铜杯——凑在酒吧一拍即合，联手创造了经典。"],"cosmopolitan":["别被通透的玫瑰粉色骗了——它其实非常干练利落！蔓越莓带出淡淡微涩果酸，搭配君度的橙香和青柠收尾，清亮又时髦。",["柑橘伏特加 40ml","橙味利口酒（Cointreau） 15ml","蔓越莓汁 30ml","鲜榨青柠汁 15ml"],"Shake（加冰充分摇匀，双重过滤入预冻鸡尾酒杯）。鲜橙皮朝杯面拧油。","20 世纪 70–90 年代流行起来，后来因《欲望都市》里 Carrie Bradshaw 人手一杯而成为全球都市夜生活符号。"],"bloody-mary":["喝起来根本不像酒精饮料，倒像一碗冰镇咸鲜带辣的冷汤！酸、咸、鲜、辣逐层唤醒味蕾，嚼一口清脆芹菜杆瞬间清醒。",["伏特加 45ml","冰镇番茄汁 90–120ml","鲜榨柠檬汁 15ml","伍斯特酱（辣酱油） 2–3 滴","Tabasco 辣椒仔 2–4 滴","一撮芹菜盐（或海盐）与现磨黑胡椒"],"Roll（准备两只杯子加冰，把所有材料在两个杯子间像拉茶一样轻柔来回倒 4–5 次混合均匀，避免猛摇把番茄汁打起沫，滤入满冰高球杯）。插芹菜杆 + 柠檬角。","1920 年代巴黎 Harry's New York Bar 创作，被老酒客戏称为“唯一能当作一顿早餐喝下去的鸡尾酒”。"],"white-russian":["冰凉丝滑的奶油奶盖先在嘴里化开，紧跟着咖啡利口酒的焦糖甜和伏特加的后劲缓缓升温，慵懒又治愈。",["伏特加 50ml","咖啡利口酒 20ml","鲜奶油（淡奶油） 30ml"],"Build + Float（岩石杯加满大冰块，先倒入伏特加和咖啡利口酒微搅冰透，再用勺背将冷鲜奶油轻轻浮在表面，喝时可让它缓缓晕开）。","原本只是伏特加加咖啡利口酒的 Black Russian，加上一勺鲜奶油后被 1998 年电影《谋杀绿脚趾》主角喝成了全球影迷的睡衣伴侣。"],"margarita":["杯沿那一点海盐是点睛魔术——咸味瞬间压住苦涩、放大青柠的鲜和龙舌兰独有的清冽植物甘甜，喝完一口嘴角还留着干净的柠檬盐香。",["龙舌兰酒 50ml","橙味利口酒（Cointreau） 20ml","鲜榨青柠汁 15–20ml"],"Shake（盐边预处理：用青柠角抹半圈鸡尾酒杯或岩石杯口再蘸一圈海盐，只蘸半圈方便自由选择是否喝盐；全部材料加冰大力摇匀后过滤入杯）。青柠轮装饰。","起源版本众多，最经典一说是调酒师为了对其他烈酒过敏的舞者 Margarita 而创，以盐边青柠成就百年不衰。"],"paloma":["比起玛格丽特，墨西哥本地人平时更爱喝这杯“鸽子”——粉红西柚微苦带甜的气泡中和掉龙舌兰的烈感，清爽到一口接一口停不下来。",["龙舌兰酒 50ml","鲜榨青柠汁 15ml","一小撮海盐","粉红西柚苏打水（或鲜西柚汁60ml + 苏打水加满） 100–120ml"],"Build（高球杯口抹半圈盐边或直接把一小撮盐撒入杯中，加满冰块，倒龙舌兰与青柠汁，用冰镇西柚苏打水加满轻提一下）。西柚片或青柠角。","西班牙语 “Paloma” 意为“和平鸽”，在墨西哥街边摊和小餐馆里，它的地位堪比街坊手里的冰可乐。"],"tommys-margarita":["把橙味利口酒换成同源的龙舌兰蜜，去掉多余修饰，让青柠的亮度和龙舌兰天然的甘蔗蜜香面对面直接碰撞，极其纯粹。",["100% 蓝色龙舌兰酒 60ml","鲜榨青柠汁 30ml","龙舌兰蜜（Agave Nectar，可用 1:1 温水略稀方便摇匀） 15ml"],"Shake（全部加冰大力摇匀，滤入加满大冰块的岩石杯，经典无盐边）。青柠轮装饰。","1990 年代旧金山 Tommy's 墨西哥餐厅主理人 Julio Bermejo 发明，只为了证明好龙舌兰不需要橙皮甜酒来遮掩。"],"el-diablo":["黑加仑利口酒像暗红色的眼眸沉下去，喝进去先是姜汁啤酒的辣与微陈龙舌兰的植物橡木感，收尾竟泛出浓郁熟黑加仑果酱甜。",["Reposado 龙舌兰酒 45ml","黑加仑利口酒（Crème de Cassis） 15ml","鲜榨青柠汁 15ml","姜汁啤酒加满"],"Build（高球杯加冰，倒龙舌兰、青柠汁与姜汁啤酒轻搅，最后把黑加仑利口酒缓缓淋在冰面让紫红色慢慢往下渗透）。青柠角装饰。","1946 年 Tiki 教父 Trader Vic 创作，取名“恶魔”，形容姜汁的火辣与血红黑加仑的迷人反差。"],"mezcal-negroni":["把原版内格罗尼里的金酒替换成瓦哈卡地坑炭烤的梅斯卡尔后，整杯酒就像穿上了皮衣站在营火旁——篝火烟熏缠绕着金巴利的苦橙，野性又迷人。",["梅斯卡尔 30ml","Campari 30ml","甜味美思 30ml"],"Stir（加冰搅拌 25 秒，滤入放了大冰块的岩石杯）。橙皮 twist 喷香。","全球精品酒吧最默契的隐藏菜单之一，只改一味基酒，就把佛罗伦萨的优雅带进了墨西哥高原的暮色。"],"sidecar":["干邑葡萄蒸馏出的圆润果干暖香，正好兜住柠檬汁和君度橙酒的明亮酸性，像穿上风衣走在巴黎秋雨后的鹅卵石街上。",["干邑 45ml","君度橙味利口酒（Cointreau） 22.5–30ml","鲜榨柠檬汁（如觉偏酸可补 5ml 糖浆） 22.5ml"],"Shake（预冻鸡尾酒杯可选择半圈细糖边；全部材料加冰摇匀后双重过滤入杯）。橙皮或柠檬皮 twist。","1920 年代巴黎丽兹酒店流传，一位总坐着摩托车边斗（Sidecar）来小酌的军官需要一杯酒暖身，于是诞生了这杯“边斗”。"],"brandy-crusta":["还没入口就先闻到贴满杯壁的整条柠檬皮油香，干邑、橙皮、黑樱桃坚果与苦精层层推进，每一口都是十九世纪的华丽精工。",["干邑 52.5ml","黑樱桃利口酒 7.5ml","橙味库拉索 15ml","鲜榨柠檬汁 15ml","糖浆 7.5ml","芳香苦精 2 滴"],"Shake（鸡尾酒杯先粘上一圈厚糖边“Crusta”，再削一条长柠檬皮螺旋贴满杯壁内侧；全部材料加冰摇匀过滤入杯）。","1850 年代新奥尔良 Joseph Santini 创作，不仅启发了后来的 Sidecar 与 Margarita，更是鸡尾酒史上最早的“糖边装饰”发明之一。"],"jack-rose":["通透的夕阳红玫瑰色，一喝进嘴就像把秋天的烤苹果、石榴汁和清亮柠檬一起酿进了微醺晚霞里。",["苹果白兰地 60ml","鲜榨柠檬汁 22.5ml","优质石榴糖浆（Grenadine，尽量选用真石榴汁熬制款而非香精糖水） 15ml"],"Shake（全部加冰大力摇匀，滤入预冻鸡尾酒杯）。柠檬皮 twist。","1920 年代美国最受欢迎的经典之一，连海明威在《太阳照常升起》里都让主角点过这杯酒。"],"amaretto-sour":["浓郁烤杏仁饼与香草核果香气打头阵，鲜榨柠檬立刻拉出干净酸度，少量波本在暗处撑出温暖底气——既不甜腻也不刺喉。",["杏仁利口酒（如 Disaronno） 45ml","波本威士忌（提供骨架防过甜，居家若无威士忌可省，改略增柠檬汁） 22.5ml","鲜榨柠檬汁 30ml","2:1 糖浆 5ml","蛋白（可选） 15ml"],"Dry Shake（加蛋白时先干摇再加冰摇；不加则直接加冰摇匀），滤入满冰岩石杯。酒渍樱桃 + 橙片。","上世纪 70 年代流行起来的杏仁酸甜酒原本偏甜发软，后来经过波本双拼结构改造后，一举翻身成为无数新老酒友的秘密心头好。"],"aperol-spritz":["亮橙色在太阳下闪闪发光，像把意大利午后的橘子园装进了气泡酒杯——甜橙皮带着一丁点恰到好处的微苦，轻盈到能不知不觉喝完两杯。",["冰镇 Prosecco 起泡酒 90ml","Aperol 60ml","冰镇苏打水（传统 3:2:1 顺口法） 30ml"],"Build（大肚红酒杯装满大冰块，依次轻倒起泡酒、阿佩罗和苏打水，从底轻轻拌一圈即可）。插 1 片鲜橙片。","意大利北部威尼托地区下午四五点街边人手一杯的“社交润滑剂”，不图喝醉，只图当下开心。"],"americano":["没有加金酒的内格罗尼轻量版——气泡冲淡了浓烈酒感，让红苦橙和甜草药变得像一份冰爽微苦的成年人汽水。",["Campari 30ml","甜味美思 30ml","苏打水加满（约 60–90ml）"],"Build（高球杯或岩石杯装满冰，倒入金巴利与甜味美思，加满冰镇苏打水轻搅）。鲜橙片或橙皮 twist。","原名叫 Milano-Torino（来自金巴利产地米兰与味美思产地都灵），后来美国游客总爱往里兑气泡水，顺势改名成了“美国佬”。"],"campari-spritz":["红宝石气泡里透着比 Aperol 更清晰直白的西柚皮微苦和草根香，喝起来更干爽、不腻口，非常适合夏天配咸香小食。",["冰镇 Prosecco 起泡酒 90ml","Campari 60ml","苏打水 30ml"],"Build（大肚红酒杯装冰依次倒入轻拌）。鲜橙片装饰。","意大利老牌酒吧里从不点甜款开胃酒的熟客选择，用同一套气泡骨架换来更干净的成人苦甜。"],"hugo-spritz":["一开嘴就像走到刚下过雨的山间小径——接骨木花的白色清雅花香、梨子苹果般的起泡果香和薄荷凉气交织在一起，极度温柔清爽。",["接骨木花糖浆或利口酒 20–30ml","Prosecco 起泡酒 100ml","苏打水 30ml","5–6 片薄荷叶","2 片青柠"],"Build（大肚红酒杯装冰，薄荷叶轻拍出香放入，倒入接骨木花糖浆、起泡酒与苏打水轻搅）。青柠片 + 薄荷枝。","2005 年意大利北部南蒂罗尔山区调酒师 Roland Gruber 创作，用山谷接骨木花取代苦橙，迅速红遍整个欧洲夏天。"],"bellini":["软糯香甜的新鲜白桃泥溶进细腻绵密的气泡酒里，色泽像泛着暖光的珍珠粉，喝起来既精致又毫不沉重。",["冰镇 Prosecco 起泡酒 100ml","冰镇鲜白桃果泥（打碎过筛） 50ml"],"Build（香槟笛杯先倒入冰透的白桃果泥，再贴杯壁极缓地倒入起泡酒防泡沫狂涌，轻柔从底提拉一下）。","1948 年威尼斯 Harry's Bar 主理人 Giuseppe Cipriani 看到文艺复兴画家贝里尼画作中柔和的粉白光晕，灵感一闪创下这杯名酒。"],"sherry-cobbler":["虽然只用了低度的雪莉酒，却把烤榛子、葡萄干的温润香气和鲜橙草莓的酸甜锁进一大杯冰凉碎冰里，好喝又不容易醉。",["Amontillado 雪莉酒 90ml","糖浆 15ml","2 片橙片 + 2 片柠檬片（可选少许时令浆果）"],"Shake（将水果片、糖浆与雪莉酒加碎冰大力摇匀出汁，连冰带酒倒入高球杯，补足小山般碎冰）。新鲜草莓/树莓 + 薄荷枝 + 吸管。","1830 年代风靡全美酒吧的经典鼻祖，“喝碎冰饮用吸管”这一现代习惯当年就是因这杯酒带火的。"],"bamboo":["整杯酒没有任何高度蒸馏烈酒，却靠雪莉酒的干爽咸鲜坚果香和干味美思的草本气息撑出如竹节般清雅克制的线条感，余韵极其干净。",["干型雪莉酒（Fino 或 Amontillado） 45ml","干味美思 45ml","橙味苦精（部分经典做法另加 1 滴 芳香苦精） 2 滴"],"Stir（加大量冰充分搅拌 25 秒，滤入预冻鸡尾酒杯）。柠檬皮朝杯面喷香。","1890 年代日本横滨 Grand Hotel 调酒师创作，是世界上历史最久、最迷人的低酒精鸡尾酒典范。"],"zombie":["肉桂、丁香、热带西柚青柠把足足三份烈性朗姆裹得天衣无缝，喝起来像水果盛宴，起身时才意识到腿有点软。",["陈年牙买加朗姆 30ml","波多黎各金朗姆 30ml","151 高浓度朗姆（居家勿轻易复刻极高度款，可按专业酒吧品尝） 30ml","鲜榨青柠汁 20ml","法勒南（Falernum）香料糖浆 15ml","肉桂糖浆 15ml","Donn's Mix（西柚汁+肉桂糖浆） 15ml","红石榴糖浆 5ml","Angostura 1 滴","几滴苦艾酒"],"Blend / Shake（加碎冰短打 5 秒或猛摇，倒入装满碎冰的高飓风杯）。薄荷枝 + 鲜果装饰。","1934 年 Tiki 鼻祖 Donn Beach 为宿醉还要登机的友人调的“救命酒”，后来友人抱怨喝完连续三天像僵尸一样迷糊，名字由此而来。"],"jungle-bird":["就像 Negroni 和热带果汁谈了场恋爱——摇出来的菠萝汁顶着细腻泡沫，热带甜香刚一铺开，金巴利的西柚皮苦和黑朗姆焦糖立刻收住甜腻，反差极绝。",["黑朗姆酒 45ml","Campari 22.5ml","鲜榨菠萝汁 45ml","鲜榨青柠汁 15ml","糖浆 15ml"],"Shake（全部加冰大力摇出菠萝绵密泡沫，过滤入加满大冰块的岩石杯）。菠萝叶 + 菠萝角。","1978 年吉隆坡希尔顿酒店酒吧创作，罕见地把意式苦味开胃酒 Campari 带进热带丛林风味体系。"],"saturn":["百香果的明亮酸香和杏仁糖浆的奶润把金酒杜松子托了起来，酸甜丝滑又有丁香姜辣尾韵，俏皮得像一场太空夏日派对。",["金酒 45ml","鲜榨柠檬汁 15ml","鲜榨青柠汁 15ml","百香果糖浆 15ml","杏仁糖浆（Orgeat） 15ml","法勒南糖浆（Falernum） 7.5–15ml"],"Shake 或 Blend（加碎冰猛摇或短打后倒入岩石杯/高球杯）。柠檬皮圈绕酒渍樱桃做“土星环”装饰。","1967 年加州 Tiki 大师 J. \"Popo\" Galsini 创作，几乎是 Tiki 经典名录里唯一以金酒而非朗姆酒作主角的传奇酒款。"],"paper-plane":["波本威士忌的温暖焦糖、Aperol 的苦橙橘香、Nonino 的草药蜂蜜和鲜柠檬的清爽酸，四者精准咬合，轻盈得像一只刚飞离手指的纸飞机。",["各 22.5ml 波本威士忌","Aperol","Amaro Nonino","鲜榨柠檬汁（四等分 1:1:1:1）"],"Shake（四样材料加冰大力摇匀，双重过滤入预冻鸡尾酒杯）。杯沿夹一只迷你纸飞机小卡片（可选）。","2007 年 Sam Ross 在芝加哥借鉴 Last Word 四等分结构创作，伴着当时循环播放的 M.I.A. 单曲《Paper Planes》得名。"],"naked-and-famous":["明亮的珊瑚橘红色下藏着烈火与草药——第一口是梅斯卡尔的篝火木烟、黄查特的藏红花蜂蜜草本，紧接着 Aperol 橘苦与青柠酸瞬间收干净。",["各 22.5ml 梅斯卡尔","黄查特酒（Yellow Chartreuse）","Aperol","鲜榨青柠汁（四等分 1:1:1:1）"],"Shake（四样材料加冰摇匀，双重过滤入预冻鸡尾酒杯，无多余装饰）。","2011 年纽约 Death & Co. 调酒师 Joaquín Simó 创作，被他戏称为“Last Word 和 Paper Plane 在瓦哈卡山区生的私生子”。"],"gold-rush":["蜂蜜的花果温甜完美裹住波本的焦糖木桶香，比白糖版威士忌酸多了一份绵润柔情，喝下去暖到胃底。",["波本威士忌 60ml","鲜榨柠檬汁 22.5ml","蜂蜜糖浆（**蜂蜜:温水 1:1 调匀晾凉**） 22.5ml"],"Shake（加冰大力摇匀，滤入放了一颗大冰块的岩石杯）。柠檬皮 twist（可选）。","2000 年代初 T.J. Siegal 在纽约 Milk & Honey 随手把 Whiskey Sour 的白糖换成了蜂蜜糖浆，立刻成了一代经典。"],"pornstar-martini":["先喝一口浓郁酸甜的热带百香果香草酒液，再喝一口旁边的冰起泡酒刷新味蕾——像给味觉做了一场热带嘉年华。",["香草伏特加 45ml","百香果利口酒（Passoã） 15ml","新鲜百香果泥 30ml","鲜榨青柠汁 15ml","香草糖浆 10ml","**Sidecar**：45ml 冰镇 Prosecco 起泡酒单独配一小杯"],"Shake（除 Prosecco 外加冰大力摇匀打出绵密泡沫，双重过滤入预冻鸡尾酒杯）。半颗百香果浮顶。","2002 年伦敦调酒师 Douglas Ankrah 创作，曾经连续多年登顶英国酒吧点单销量榜首。"],"virgin-mojito":["跟原版莫吉托几乎没有落差，甚至因为少了酒精涩味而更清爽解渴，每一口都是新鲜青柠碎冰混着薄荷凉气。",["半颗青柠切块（或 25ml 鲜青柠汁）","10–12 片新鲜薄荷","糖浆 15ml","冰镇苏打水（或减半糖浆+加少许姜汁汽水） 150ml"],"Build（高球杯里放青柠块与糖浆轻捣，放入拍醒的薄荷叶轻压两下别捣碎，加满冰块/碎冰，倒入冰镇苏打水轻轻提拉搅匀）。薄荷枝 + 青柠角。","好喝到根本不需要烈酒撑场子的无酒精代表。"],"spiced-apple-cider":["和热红酒一模一样的满屋肉桂橙香！炖过后的热苹果汁带着一点点蔓越莓或柠檬的酸度收尾，温甜柔和，捧在手里一样暖透冬夜。",["100% 浊苹果汁（或清苹果汁+20ml蔓越莓汁提微酸色泽） 300ml","2 片鲜橙子（去白筋）","1 根肉桂棒","1 颗八角","2 颗丁香","3 片新鲜苹果片","少许柠檬汁平衡甜度"],"Simmer（小奶锅小火加热到微沸边缘，转极小火焖煮 10–15 分钟让香料与橙皮充分出味，滤入暖手马克杯）。插肉桂棒 + 鲜橙片装饰。","北美冬日农庄与圣诞集市的暖心传统饮品，是冬夜里最像热红酒却滴酒不沾的温暖陪伴。"],"hot-honey-ginger-lemon":["姜汁自带恰到好处的微辛暖喉感，代替了威士忌的灼热，蜂蜜和鲜柠檬则保持温柔酸甜，喝完鼻尖微微冒汗特别踏实。",["3–4 片带皮鲜老姜（拍扁或榨出约 10ml 姜汁）","蜂蜜 20ml","鲜榨柠檬汁 20ml","热水 150–180ml","1 根肉桂棒（可选）"],"Simmer 或 Build（若用鲜姜片，加水和肉桂小火煮 5 分钟出辣味，略降温至 65°C 左右再冲入装了蜂蜜与鲜柠檬汁的马克杯——高温少煮蜂蜜更留香）。柠檬片装饰。","全球各地调酒师在吧台值晚班着凉时，最常随手给自己煮一杯的无酒精暖身方。"],"bitter-citrus-tonic-spritz":["红茶的涩感结构＋汤力水的奎宁苦韵＋红西柚皮果苦三重合力，彻底摆脱“无酒精饮料等于儿童甜汽水”的廉价感，越抿越像意式开胃酒。",["冷泡浓红茶或伯爵茶液（取茶单宁的收敛微苦感，可加 1 枝迷迭香同泡） 45ml","鲜榨红西柚汁 30ml","鲜柠檬汁 10ml","蜂蜜或糖浆 10ml","冰镇汤力水 90ml"],"Build（大肚红酒杯或岩石杯装满大冰块，倒入茶液、西柚汁、柠檬汁与糖浆搅匀，再用冰镇汤力水补满轻搅）。鲜橙皮朝杯面拧香擦杯口后放入。","借鉴“茶叶单宁模拟酒精与草药苦味”的现代无酒精调饮思路，全靠日常材料做出专业级微苦大人味。"],"cucumber-basil-fizz":["闻起来就像刚摘完新鲜罗勒走过切开脆黄瓜的菜园，冰凉气泡裹着青柠酸与绿叶香气，极其解腻提神。",["4–5 片新鲜脆黄瓜","5–6 片新鲜甜罗勒叶","鲜榨青柠汁 22.5ml","糖浆 15ml","冰镇苏打水或汤力水 120ml"],"Shake + Top（黄瓜与罗勒加青柠汁、糖浆在摇摇杯里轻压两下，加冰用力摇匀，双重过滤滤掉叶渣倒入满冰高球杯，补苏打水）。黄瓜长条卷贴杯壁。","参考经典现代无酒精草本气泡公式，把金酒的植物灵魂直接用鲜脆蔬果还原出来。"],"espresso-tonic":["冰镇汤力水带着奎宁微苦柑橘调，遇上酸甜水果感的浓缩咖啡后，泡沫丰富绵密，比冰美式多十倍层次感，一口提神。",["冰镇优质汤力水 120ml","现萃意式浓缩咖啡（略放至不烫再倒，防瞬间崩泡） 30–40ml","1 片鲜橙皮或柠檬片"],"Build + Float（高球杯加满大硬冰，先倒冰透的汤力水至八分满，再将浓缩咖啡沿勺背缓缓淋入，咖啡油脂会在气泡顶层形成漂亮大理石分层）。橙皮拧香挂杯。","发源于北欧精品咖啡馆，如今天天和鸡尾酒共同站在全天候特调吧台 C 位。"],"shirley-temple":["宝石红缓缓在金黄气泡里化开，鲜柠檬的酸刚好切掉过甜感，姜汁汽水带着淡淡暖香，谁喝都不会出错。",["石榴糖浆（Grenadine） 15ml","鲜榨柠檬汁 15ml","冰镇姜汁汽水（Ginger Ale） 150ml"],"Build（高球杯装满冰，先倒石榴糖浆与柠檬汁，加满姜汁汽水轻搅一下形成渐层红晕）。红樱桃 + 橙片装饰。","1930 年代好莱坞比弗利山庄餐厅为童星秀兰·邓波儿特调的无酒精鸡尾酒，至今仍是全球吧台历史最悠久的 Mocktail 明星。"],"virgin-mary":["比起含酒精原版更干净顺口，咸、鲜、酸、辣一股脑唤醒味蕾，当早餐配菜吃也毫无违和感。",["冰镇番茄汁 120ml","鲜榨柠檬汁 15ml","伍斯特酱（注：市售正宗伍斯特酱含凤尾鱼且通常不含酒精；严格素食者可改用少许生抽+香醋替代） 2–3 滴","2–4 滴辣酱","盐与现磨黑胡椒"],"Roll（加冰在两个杯子间轻柔来回滚倒 4–5 次混合均匀，倒入高球杯）。插脆嫩芹菜杆 + 柠檬角。","去掉伏特加后，“血腥玛丽”摇身变成最纯正开胃的一杯“处女玛丽”，风味灵魂一点没少。"],"speak-low":["翠绿深邃如茶道抹茶碗，入口先是柔和的抹茶清苦与柚子清香，随后 PX 雪莉的葡萄干太妃糖甜意与双朗姆暖感缓缓化开，意境极静。",["白朗姆 30ml","陈年深色朗姆 30ml","PX 佩德罗希梅内斯雪莉酒 15ml","1茶匙宇治抹茶粉","鲜柚子皮喷香"],"Shake（先用茶筅把抹茶粉与白朗姆打匀无颗粒，再加陈年朗姆、PX雪莉与冰大力摇匀，双重过滤入大冰球岩石杯，挤柚子皮油）。","日本传奇调酒师后闲信吾凭此酒夺得 2012 年百加得传世鸡尾酒大赛全球总冠军，并以此命名了后来享誉亚洲的上海名店 Speak Low。"],"maid-in-cuba":["新鲜黄瓜和薄荷带来清脆汁水感，杯壁那一抹极淡的苦艾酒茴香像隐形香水一样把青柠朗姆的层次一下拉高。",["白朗姆 60ml","鲜榨青柠汁 22.5ml","2:1 糖浆 15ml","7–10片薄荷叶","2–3片新鲜黄瓜","少许苦艾酒涮杯","顶部补少许苏打水"],"Shake + Top（预冻鸡尾酒杯用苦艾酒涮壁倒掉；摇壶轻压黄瓜和薄荷，加朗姆、青柠、糖浆与冰短摇，双重过滤入杯，顶部点少许苏打水）。","伦敦萨伏伊酒店调酒师 Tom Walker 融合纽约 Maid 系列与古巴经典，一举拿下 2014 年百加得传世大赛全球冠军。"],"venceremos":["本以为是厚重甜腻的椰林飘香，结果新鲜黄瓜汁把热带果甜瞬间变得水灵通透，最后那一滴烤芝麻油在鼻腔里炸出意想不到的东方坚果香。",["白朗姆 45ml","椰子利口酒 15ml","菠萝汁 25ml","鲜黄瓜汁 15ml","鲜青柠汁 5ml","1–2滴烤香油（芝麻油）"],"Shake（全部材料加冰大力摇匀，滤入满冰岩石杯或高脚杯，菠萝叶装饰）。","华人调酒师詹佳恩（Gn Chan）用童年记忆里的麻油黄瓜重塑椰林飘香，夺得 2016 年百加得传世全球总冠军。"],"diced-pineapple-cocktail":["清酒淡淡的米香与旨味圆润地托住酸甜鲜菠萝和柑橘金酒，一丝海盐与苦艾酒尾韵让整杯酒鲜活立体。",["柑橘调金酒 45ml","纯米浊酒 15ml","菠萝糖浆 15ml","菠萝酒粕汁（居家可用鲜菠萝汁加柠檬酸微调） 30ml","半颗青柠皮","苦艾酒涮杯 1 滴","1撮海盐"],"Shake（岩石杯苦艾酒涮壁，所有材料连同半颗青柠壳加冰大力摇匀，双重过滤入加冰岩石杯，干菠萝片装饰）。","加拿大调酒师 Kaitlyn Stewart 在 2017 帝亚吉欧 World Class 环保零浪费赛段凭这杯榨干整颗菠萝的清酒金酒特调夺得全球年度调酒师。"],"spicy-fifty":["入口先是接骨木花的轻盈花香、香草与蜂蜜的柔甜，三秒后红辣椒温热的灼辣感从喉咙一路升起来，又甜又野。",["香草伏特加 50ml","接骨木花糖浆 15ml","鲜榨青柠汁 15ml","蜂蜜糖浆（2:1） 10ml","2薄片新鲜红辣椒"],"Shake（红辣椒薄片轻压出辣，加全部材料与冰快摇，双重过滤入预冻鸡尾酒杯，杯沿挂半个红辣椒）。","伦敦传奇大师 Salvatore Calabrese 在 Fifty 俱乐部开业时创作，成功入选 IBA 官方新时代酒单。"],"ve-n-to":["洋甘菊恬静的草本花香与蜂蜜完全抚平了格拉帕原本的凛冽，酸甜柔和得像阿尔卑斯山谷吹过的微风。",["柔顺白格拉帕 45ml","鲜榨柠檬汁 22.5ml","洋甘菊蜂蜜水 15ml","洋甘菊利口酒或糖浆 15ml","蛋白（可选） 10ml"],"Dry Shake（加蛋白时先干摇再加冰摇匀，滤入满冰矮杯，柠檬皮与青葡萄装饰）。","历史上第一款以意大利国酒 Grappa 为基酒入选 IBA 官方清单的现代经典，名字取自意大利文“风”与产区缩写。"],"illegal":["梅斯卡尔的木烟撞上牙买加高酯朗姆的熟香蕉风味，再被丁香青柠味的法勒南串联起来，桀骜不驯又出奇顺口。",["Espadín 梅斯卡尔 30ml","牙买加高度白朗姆 15ml","法勒南香料糖浆 15ml","黑樱桃利口酒 5ml","鲜榨青柠汁 22.5ml","糖浆 15ml","几滴蛋白（可选）"],"Shake（加冰大力摇匀，双重过滤入冰镇鸡尾酒杯或陶土杯加冰）。","入选 IBA 官方新时代酒单的经典混基酸酒，把墨西哥山火与加勒比海风关进了同一只摇酒壶。"],"chartreuse-swizzle":["很难想象 55 度极烈草药酒配上菠萝汁和满杯碎冰后，竟能喝出绿宝石般清新凉爽的夏日风暴感，尾调还飘着肉豆蔻辛香。",["绿查特酒 45ml","鲜榨菠萝汁 30ml","鲜榨青柠汁 22.5ml","法勒南香料糖浆（Falernum） 15ml"],"Swizzle（高球杯装满细碎冰，倒入全部材料，用搅拌棒在掌心快速搓转至杯壁结满白霜，补碎冰，插薄荷枝与现磨肉豆蔻）。","旧金山大师 Marcovaldo Dionysos 在 2002 年即兴为查特酒大赛创作，如今已成为 IBA 官方新时代必点经典。"],"trinidad-sour":["明明倒进去了平时用来滴几滴的整整一两苦精，却因为烤杏仁糖浆和鲜柠檬的魔术，喝起来像一杯丝滑辛香的液态圣诞姜饼，完全不发苦发药。",["Angostura 芳香苦精 45ml","杏仁糖浆（Orgeat） 30ml","鲜榨柠檬汁 22.5ml","黑麦威士忌 15ml"],"Shake（全部材料加冰猛摇 12 秒，双重过滤入预冻鸡尾酒杯，无需多余装饰或配柠檬皮）。","2008 年 Giuseppe González 在纽约大胆把“调味料”安高天娜苦精扶正成主基酒，直接改写了现代鸡尾酒边界。"],"tipperary":["爱尔兰威士忌顺滑的麦芽甜感与绿查特奔放的百草辛香在甜味美思里拥抱，温柔起手、草本回甘极长。",["爱尔兰威士忌 50ml","甜味美思 25ml","绿查特酒 15ml","安高天娜苦精 2 滴"],"Stir（加冰搅拌 25–30 秒至极冷顺滑，滤入预冻鸡尾酒杯，橙皮喷香）。","得名于一战流行歌《漫漫蒂珀雷里路》，作为爱尔兰风味曼哈顿代表入选 IBA 官方新时代清单。"],"suffering-bastard":["干邑的果干圆润与金酒杜松子做双引擎，撞上辣口姜汁啤酒和芳香苦精，比普通骡子立体得多，一口提神醒脑。",["干邑 30ml","金酒 30ml","鲜榨青柠汁 15ml","安高天娜苦精 2 滴","姜汁啤酒加满"],"Shake + Top（除姜汁啤酒外加冰摇匀，倒入满冰高球杯，补满冰镇姜汁啤酒，插大枝薄荷与橙片）。","二战北非战场期间，开罗酒店传奇调酒师 Joe Scialom 为宿醉军官调制这杯“解宿醉猛药”，甚至随军前线一战成名。"],"fernandito":["单喝苦到皱眉的薄荷草药酒，一碰到冰可乐的焦糖甜和气泡竟瞬间变身清爽上头的“冰镇高级凉茶汽水”，越喝越停不下来。",["Fernet-Branca 50ml","冰镇可乐 120–150ml"],"Build（高球杯装满冰，先倒 Fernet，沿杯壁缓缓倒可乐轻提一圈防猛烈冒泡）。","阿根廷科尔多瓦的国民聚会标配，把意大利苦草药酒喝成了南美街头最接地气的灵魂饮料。"],"french-martini":["摇出如拿铁般细腻的粉金泡沫，入口全是熟菠萝的果甜与黑树莓的优雅浆果香，毫无酒精棱角。",["伏特加 45ml","法国黑树莓利口酒（Chambord） 15ml","鲜榨菠萝汁 45ml"],"Shake（加冰猛摇 12 秒打出厚实菠萝绵密泡沫，双重过滤入预冻鸡尾酒杯，柠檬皮喷香）。","虽叫“马天尼”其实不含一滴味美思，因使用了法国黑树莓利口酒 Chambord 而得名，是 80 年代纽约餐酒馆的爆红代表。"],"yellow-bird":["明快的淡金色，青柠与橙皮的亮酸裹着 Galliano 独特的香草甘草甜，像加勒比午后掠过树梢的一只轻快黄鸟。",["白朗姆 30ml","意大利香草药草利口酒（Galliano） 15ml","橙味利口酒（Triple Sec） 15ml","鲜榨青柠汁 15ml"],"Shake（全部材料加冰大力摇匀，双重过滤入预冻鸡尾酒杯）。","得名于 1950 年代海地与加勒比传唱甚广的民歌《Yellow Bird》，是 IBA 官方新时代热带代表。"],"barracuda":["菠萝汁和香草利口酒被细腻起泡酒瞬间托得轻盈起来，明亮华丽又不会太醉。",["金朗姆 45ml","Galliano 利口酒 15ml","菠萝汁 60ml","几滴鲜榨青柠汁","顶部加满 Prosecco 起泡酒"],"Shake + Top（前四种材料加冰摇匀滤入高脚酒杯，补满冰镇起泡酒）。","意大利资深邮轮调酒师 Benito Cuppari 创作并入选 IBA 官方清单，名字致敬在蔚蓝深海里疾驰的梭鱼。"],"bramble":["像把英国秋天树篱里的熟黑莓浇在了鲜榨金酒柠檬碎冰上——前几口清亮爽酸，越往下喝黑莓果甜越浓。",["金酒 50ml","鲜榨柠檬汁 25ml","糖浆 12.5ml","黑莓利口酒（Crème de Mûre，最后淋顶） 15ml"],"Shake + Drizzle（金酒、柠檬、糖浆加冰摇匀滤入装满碎冰的岩石杯，最后把黑莓利口酒缓缓淋在碎冰山顶形成紫红大理石纹）。新鲜黑莓与柠檬片装饰。","由“浓缩咖啡马天尼之父” Dick Bradsell 在 1984 年伦敦创作，灵感来自他童年采摘野生黑莓的回忆。"],"russian-spring-punch":["酸甜饱满的黑加仑浆果在鲜柠檬和干起泡酒的拉扯下清亮活泼，几乎喝不出伏特加的酒劲，满杯都是春天气息。",["伏特加 25ml","鲜榨柠檬汁 25ml","黑加仑利口酒（Crème de Cassis） 15ml","糖浆 10ml","冰镇起泡酒加满"],"Shake + Top（除起泡酒外加冰摇匀，滤入满冰高球杯，顶部补满干型起泡酒，柠檬片与黑莓装饰）。","同为伦敦教父 Dick Bradsell 的杰作，当年为了帮一场预算紧张的派对调出“人人都爱喝又撑场面的起泡酒”而诞生。"],"select-spritz":["刚好卡在 Aperol 的甜与 Campari 的烈苦正中间——三十种草药带出微苦杜松果与血橙香，配一颗咸脆绿橄榄堪称神来之笔。",["冰镇 Prosecco 起泡酒 90ml","Select 威尼斯开胃酒 60ml","冰镇苏打水 30ml","1颗大颗带核绿橄榄"],"Build（大肚红酒杯加满冰，依次轻倒起泡酒、Select、苏打水轻拌，签插一颗大绿橄榄）。","真正的威尼斯人在运河边点 Spritz 很少点橘色阿佩罗，红宝石色配绿橄榄的 Select 才是百年本地正统。"],"cardinale":["比内格罗尼干爽锐利得多！干味美思的清冽草香把金巴利托成一抹剔透的绯红，几乎无甜腻残留，极度利落。",["金酒 40ml","干味美思（Dry Vermouth） 20ml","Campari 10ml"],"Stir（全部材料加大量冰搅拌至极冷清澈，滤入预冻鸡尾酒杯，柠檬皮喷香）。","1950 年罗马酒店首席调酒师为一位红衣主教调制，酒液如主教长袍般通透绯红而得名。"],"negroni-sbagliato":["起泡酒细腻的果香气泡把内格罗尼原本沉重的烈酒骨架吹得轻盈飘逸，苦甜草本瞬间变得轻松易饮。",["冰镇 Prosecco 起泡酒 30ml","Campari 30ml","甜味美思 30ml"],"Build（大冰块岩石杯或葡萄酒杯中依次倒入 Campari 与甜味美思微拌，最后缓缓倒入 Prosecco 起泡酒轻提，插鲜橙片）。","1972 年米兰 Bar Basso 调酒师 Mirko Stocchetto 忙中出错把金酒拿成了起泡酒，“Sbagliato”在意大利语里就是“弄错了”，结果一错成经典。"],"olive-oil-sour":["完全不是想象中的油腻！特级初榨橄榄油经蛋白乳化后变成不可思议的青草果香天鹅绒质感，与波本、雪莉坚果香和肉豆蔻融为一体。",["波本威士忌 30ml","意式白兰地 20ml","Oloroso 雪莉酒 10ml","蜂蜜糖浆（3:1） 15ml","鲜榨柠檬汁 15ml","1茶匙特级初榨橄榄油","1颗蛋白"],"Dry Shake（先将全部材料含蛋白与橄榄油用小打蛋器预打发或干摇乳化，再加冰大力摇匀，双重过滤入预冻杯，表面现磨肉豆蔻）。","香港传奇罗马风格酒吧 Bar Leone 创始人 Lorenzo Antinori 的头号代表作，将地中海橄榄油风土带进威士忌酸。"],"50-50-sour":["佛手柑伯爵红茶香与浅烘果酸咖啡香在金酒骨架里平分秋色，入口是云朵般细腻泡沫和明亮柑橘酸甜，把茶餐厅鸳鸯变成了高级鸡尾酒。",["轻烘咖啡脂肪洗伦敦干金 25ml","伯爵茶浸渍伦敦干金 25ml","鲜榨柠檬汁 22.5ml","糖浆 15ml","鹰嘴豆水（Aquafaba 植物起泡） 15ml"],"Dry Shake（全部材料无冰干摇打出绵密植物蛋白泡沫，再加冰猛摇，双重过滤入预冻鸡尾酒杯）。","广州庙前冰室（Hope & Sesame）联合创始人 Andrew Ho 致敬粤港经典“鸳鸯”创作的代表作，连年助推门店登榜亚洲 50 佳。"],"la-paloma-de-oaxaca":["一入口先沾到杯沿微咸微辛的瓦哈卡香料盐，接着粉红西柚气泡炸开，尾调留着梅斯卡尔干净迷人的篝火烟气，越喝越爽。",["100% 蓝色银龙舌兰 30ml","烟熏梅斯卡尔 30ml","鲜榨青柠汁 15ml","粉红西柚苏打水 100–120ml","龙舌兰虫盐（或海盐辣椒粉）半圈盐边"],"Build（高球杯用青柠抹半圈蘸虫盐或辣椒海盐，加满冰，倒入龙舌兰、梅斯卡尔与青柠轻搅，补满冰镇西柚苏打水，西柚角装饰）。","香港龙舌兰殿堂 COA 主理人 Jay Khan 招牌长饮，用一半梅斯卡尔赋予墨西哥街边帕洛玛深邃烟熏灵魂。"],"shunga":["烧酒轻盈洁净的酒体把鲜西柚、黄瓜罗勒酸甜果醋和极轻一缕苦艾酒茴香托得通透明亮，像走进东京惠比寿绿意盎然的药草小酒馆。",["日本大麦或米烧酒 45ml","鲜榨西柚汁 30ml","黄瓜罗勒果醋糖浆（Shrub） 20ml","苦艾酒轻喷或涮杯"],"Shake（全部材料加冰大力摇匀，双重过滤入经苦艾酒喷香的预冻鸡尾酒杯，罗勒叶装饰）。","东京传奇药草主题酒吧 Bar Trench 的招牌之一，巧妙把日本烧酒与欧洲苦艾药草文化融合。"],"the-connaught-martini":["冷到发颤的清澈酒液里，仅靠杯底三滴佛手柑或豆蔻苦精就点亮了整杯马天尼的呼吸感，凌厉中带着极致优雅。",["优质柑橘干金 75ml","混合干味美思 15ml","3滴自制风味芳香苦精（豆蔻","佛手柑","熏衣草或零陵香豆任选其一）"],"Stir（极寒预冻马天尼杯底先滴入 3 滴定制芳香苦精；金酒与干味美思加大量硬冰搅拌 20 秒至丝滑极冷，高拉细流滤入杯中，柠檬皮拧香或配橄榄）。","伦敦康诺特酒店酒吧标志性的餐车桌边现调马天尼，被无数酒客评为一生至少要喝一次的马天尼天花板。"],"garibaldi":["高速离心打入空气后的鲜橙汁像云朵一样蓬松绵密，把金巴利的烈苦化成了极其轻盈的甜苦红橙慕斯感，简单两样原料却惊艳无比。",["Campari 金巴利 45ml","高速离心现榨蓬松甜橙汁（“Fluffy Orange Juice”） 120–135ml"],"Build（满冰高球杯先倒金巴利与一半现榨蓬松橙汁微搅，再加冰倒满剩余蓬松橙汁形成绵密厚泡沫顶，鲜橙角装饰）。","原是纪念意大利统一英雄加里波第的百年两料配方（北方米兰金巴利 + 南方西西里甜橙），纽约 Dante 凭借“蓬松橙汁”手法将其捧成全球爆款。"],"bentons-old-fashioned":["入口完全没有一丝油感，而是清澈透亮的琥珀酒液带着烟熏培根的咸鲜焦香、枫糖浆的木质甜润与橙皮香气，像冬日壁炉旁的丰盛早餐变奏。",["烟熏培根脂肪洗波本威士忌 60ml","纯枫糖浆 7.5ml","安高天娜芳香苦精 2 滴"],"Stir（加冰搅拌 25–30 秒，滤入放了大透明冰块的岩石杯，鲜橙皮拧油擦杯沿）。","2007 年 Don Lee 在纽约传奇暗门酒吧 PDT（Please Don't Tell）创作，一举把脂肪洗（Fat-Washing）推成现代调酒必修课。"],"oaxaca-old-fashioned":["微陈龙舌兰的香草橡木做大盘，四分之一梅斯卡尔只在背后点出一丝恰到好处的柴火烟熏，炙烤橙皮让第一口香气炸裂。",["Reposado 微陈龙舌兰 45ml","烟熏梅斯卡尔 15ml","龙舌兰蜜（Agave Nectar） 5ml","安高天娜苦精 2 滴"],"Stir（加冰搅拌 25 秒，滤入放了大冰块的岩石杯，用火柴轻炙橙皮油喷香杯面后放入）。","2007 年 Phil Ward 在纽约 Death & Co 发明的“分裂基酒”教科书，也是无数龙舌兰酒客心中的现代第一古典变体。"],"kingston-negroni":["牙买加朗姆独有的熟香蕉、凤梨发酵酯香把金巴利的烈苦推得极其奔放热情，比原版多了几分加勒比海的浓郁野性。",["牙买加重酯陈年朗姆 30ml","Campari 30ml","甜味美思 30ml"],"Stir（加冰搅拌 25 秒，滤入放了大冰块的岩石杯，鲜橙皮拧香）。","Death & Co 调酒师 Joaquín Simó 在 2009 年以牙买加首都金斯顿命名这杯神级内格罗尼改编，至今风靡全球酒单。"],"division-bell":["通透的日落珊瑚色，梅斯卡尔的木烟被 Aperol 橘甜与黑樱桃坚果韵包裹得温柔明亮，一口喝出迷幻摇滚的清脆回响。",["梅斯卡尔 30ml","Aperol 22.5ml","黑樱桃利口酒（Maraschino） 15ml","鲜榨青柠汁 22.5ml"],"Shake（全部材料加冰大力摇匀，双重过滤入预冻鸡尾酒杯，西柚皮喷香装饰）。","Phil Ward 以平克·弗洛伊德专辑《The Division Bell》命名，是 Last Word 四要素结构里最具摇滚气质的一笔。"],"gin-basil-smash":["翠绿得像刚修剪完的夏日草坪！甜罗勒饱满的青草辛香裹着柠檬酸和金酒松香，喝完整个口腔都亮了起来。",["金酒 60ml","鲜榨柠檬汁 25–30ml","糖浆 20ml","10–12片新鲜甜罗勒叶（连嫩茎）"],"Shake（把甜罗勒连糖浆与柠檬汁在摇壶底有力捣压释出翠绿汁液，加金酒与冰猛摇 12 秒，双重精细过滤入满冰岩石杯，插罗勒顶芽）。","2008 年德国汉堡名店 Le Lion 主理人 Jörg Meyer 创作，短短十几年就跻身全球销量最高的现代经典之一。"],"earl-grey-marteani":["一凑近杯口就是极其治愈的佛手柑伯爵茶香，蛋白泡沫让酸甜茶酒像一杯带微醺感的冰镇英式下午茶慕斯。",["伯爵茶浸渍金酒（室温浸泡2–3小时滤出） 45ml","鲜榨柠檬汁 22.5ml","糖浆 25–30ml","1颗蛋白"],"Dry Shake（先无冰干摇 10 秒打出绵密蛋白霜，再加冰猛摇，双重过滤入预冻鸡尾酒杯，柠檬皮喷香）。","美国现代鸡尾酒复兴教母 Audrey Saunders 在纽约 Pegu Club 创作，开启了“茶叶浸渍基酒”席卷全球的浪潮。"],"old-cuban":["陈年朗姆的焦糖暖感与香槟细密气泡一起托起青柠和薄荷，既有莫吉托的清新又有香槟的华丽优雅。",["陈年朗姆 45ml","鲜榨青柠汁 22.5ml","糖浆 22.5ml","6–8片薄荷叶","安高天娜苦精 2 滴","冰镇干型香槟或起泡酒 60ml"],"Shake + Top（薄荷叶与糖浆轻压，加朗姆、青柠、苦精与冰摇匀，双重过滤入预冻鸡尾酒杯，顶部注入冰镇香槟，浮一片薄荷叶）。","Audrey Saunders 2001 年名作，把街头莫吉托换成陈年朗姆和香槟，直接送进 IBA 官方新时代名录。"],"enzoni":["新鲜青提清脆的果汁甜与柠檬酸把金巴利驯服得极其水灵多汁，既保留了内格罗尼家族的迷人微苦，又清爽得像初秋果园。",["伦敦干金 30ml","Campari 30ml","鲜榨柠檬汁 22.5ml","糖浆 15ml","5颗新鲜青提（无籽绿葡萄）"],"Shake（摇壶中把 5 颗青提充分捣出汁，加金酒、金巴利、柠檬汁、糖浆与冰大力摇匀，双重精细过滤入满冰岩石杯，串 2 颗青提装饰）。","2003 年 Vincenzo Errico 在纽约传奇酒吧 Milk & Honey 创作，被称为“Negroni 和 Gin Sour 生下的天才孩子”。"],"gordons-cup":["闻起来带着现磨黑胡椒的辛香与脆黄瓜清气，一小撮海盐把青柠和金酒的甜鲜彻底唤醒，爽脆得不可思议。",["金酒 60ml","3片新鲜黄瓜","半颗青柠切块","糖浆 15–20ml","1小撮海盐","少许现磨黑胡椒"],"Shake（摇壶内将青柠块、黄瓜与糖浆轻捣，加金酒与冰短摇，连冰带碎果肉直接倒入岩石杯，表面撒一撮海盐和现磨黑胡椒）。","现代鸡尾酒复兴教父 Sasha Petraske 在 Milk & Honey 留下的居家神作，用厨房调味料创造出极致鲜爽。"],"irish-maid":["顺滑的爱尔兰威士忌裹进接骨木花白花香和鲜脆黄瓜汁里，清亮温柔、毫无厚重威士忌压力，男女通杀。",["爱尔兰威士忌 60ml","接骨木花利口酒（St-Germain） 15ml","鲜榨柠檬汁 22.5ml","糖浆 22.5ml","2片新鲜黄瓜"],"Shake（摇壶中轻捣黄瓜片，加爱尔兰威士忌、接骨木花利口酒、柠檬汁、糖浆与冰猛摇，双重过滤入大冰块岩石杯，插黄瓜片）。","纽约传奇爱尔兰名店 The Dead Rabbit（曾登顶世界 50 佳第一）由 Jack McGarry 创作的招牌清新威士忌特调。"],"black-manhattan":["色泽深如黑曜石，西西里 Averna 带来甘草、焦糖可乐与苦橙皮的厚重甜苦，托住黑麦辛辣，丝滑又耐嚼。",["黑麦威士忌 60ml","西西里草本利口酒（Amaro Averna） 30ml","安高天娜苦精 1 滴","橙味苦精 1 滴"],"Stir（全部加冰搅拌 30 秒至丝滑极冷，滤入预冻鸡尾酒杯，酒渍黑樱桃装饰）。","2005 年旧金山传奇暗门酒吧 Bourbon & Branch 创作，成功把意大利阿玛罗引入美式经典曼哈顿核心结构。"],"white-negroni":["清透的淡金色酒液，没有金巴利的甜橘感，而是法国高山龙胆根的泥土青草清苦搭配利莱白的柑橘蜂蜜花香，空灵高雅。",["金酒 30ml","法国龙胆根利口酒（Suze） 30ml","利莱白开胃葡萄酒（Lillet Blanc） 30ml"],"Stir（全部加冰搅拌 30 秒，滤入放了大冰块的岩石杯，西柚皮或柠檬皮喷香）。","2001 年英国调酒师 Wayne Collins 在波尔多手头缺金巴利和红味美思，就地取材法国 Suze 与 Lillet 创出这杯法式白色传奇。"],"hanky-panky":["入口是金酒与甜味美思的丝滑甜香，吞下瞬间那一点 Fernet-Branca 突然在舌根冒出清凉草本苦韵，让人忍不住笑出声。",["伦敦干金 45ml","甜味美思 45ml","Fernet-Branca 意式草药利口酒 7.5ml"],"Stir（加冰充分搅拌 30 秒，滤入预冻鸡尾酒杯，鲜橙皮拧香）。","萨伏伊酒店传奇女首席调酒师 Ada Coleman 1903 年为喜剧演员 Charles Hawtrey 创作，他喝完惊呼“这可真是绝妙的鬼把戏！”。"],"corpse-reviver-2":["像一道透亮冰冷的柑橘闪电，柠檬与橙酒的锐利酸甜被利莱白柔化，杯壁极淡的苦艾酒让整杯酒喝完神清气爽。",["各 22.5ml 伦敦干金","君度橙酒","利莱白（Lillet Blanc）","鲜榨柠檬汁","少许苦艾酒涮杯"],"Shake（预冻鸡尾酒杯苦艾酒涮壁倒掉；其余四种等量加冰摇匀，双重过滤入杯，橙皮喷香或配樱桃）。","1930 年《萨伏伊鸡尾酒书》经典名录，书里俏皮警告：“连喝四杯会迅速把刚刚醒过来的尸体再次放倒。”"],"white-lady":["洁白优雅的一层细密泡沫下，伦敦干金的冷冽杜松子与君度白橙皮油、鲜柠檬酸交织出极度干净的法式克制感。",["伦敦干金 45ml","君度橙味利口酒 25ml","鲜榨柠檬汁 20ml","蛋白（可选，加蛋白更丝滑） 15ml"],"Dry Shake（加蛋白先干摇再加冰摇匀，双重过滤入预冻鸡尾酒杯，无多余装饰或配柠檬皮）。","1920 年代巴黎传奇酒吧 Harry's New York Bar 定型的金酒版侧车，是银座与伦敦老派酒吧考校基本功的必点款。"],"singapore-sling":["表面顶着厚厚一层菠萝泡沫，喝起来樱桃果甜、草本微香和热带酸甜层层展开，清爽得像站在狮城傍晚微风里。",["金酒 30ml","樱桃白兰地（Cherry Heering） 15ml","君度 7.5ml","廊酒（Bénédictine） 7.5ml","菠萝汁 120ml","鲜青柠汁 15ml","石榴糖浆 10ml","安高天娜苦精 1 滴"],"Shake（全部材料加冰大力摇匀出绵密菠萝泡沫，滤入满冰飓风杯或高球杯，菠萝角与樱桃装饰）。","1915 年海南籍调酒师严崇文在新加坡莱佛士酒店为不方便公开饮酒的淑女们调制，用红粉果色藏起金酒与草药利口酒。"],"painkiller":["因为加了鲜橙汁、更深沉的陈年朗姆和大量现磨肉豆蔻，它比普通椰林飘香香浓立体得多，每一口都暖融融地抚平焦虑。",["深色陈年朗姆 60ml","菠萝汁 120ml","鲜橙汁 30ml","椰浆（Cream of Coconut） 30ml","表面现磨大量新鲜肉豆蔻"],"Shake（除肉豆蔻外加冰猛摇，连冰带酒倒入高球杯或提基杯，表面磨满新鲜肉豆蔻粉，插菠萝角与橙片）。","1970 年代诞生于加勒比只能游泳上岸的“湿钞票酒吧（Soggy Dollar Bar）”，是 Tiki 世界里最受欢迎的椰香安慰饮。"],"batanga":["海盐和鲜青柠像施了魔法一样瞬间切开可乐的甜腻，把龙舌兰的植物香气托得清爽无比，接地气到惊艳。",["银龙舌兰 60ml","半颗鲜青柠汁","冰镇墨西哥蔗糖可乐加满","杯口海盐边"],"Build（高球杯口抹一圈粗海盐，加满冰，倒入龙舌兰与挤入青柠汁，加满可乐轻搅）。","墨西哥龙舌兰镇百年小酒馆 La Capilla 传奇老店主 Don Javier 发明，传说他一定要用刚切过青柠和洋葱的那把刀顺手搅匀这杯酒。"],"greenpoint":["黄查特柔滑的藏红花蜂蜜草药香把黑麦威士忌和甜味美思融出一种金黄丝绸般的深邃甜辣，极其耐品。",["黑麦威士忌 60ml","黄查特酒（Yellow Chartreuse） 15ml","甜味美思 15ml","安高天娜 1 滴","橙味苦精 1 滴"],"Stir（加冰搅拌 30 秒，滤入预冻鸡尾酒杯，柠檬皮拧香）。","Milk & Honey 调酒师以纽约布鲁克林的“绿点（Greenpoint）”街区命名，是曼哈顿布鲁克林系现代变体中的巅峰之一。"],"final-ward":["把青柠和金酒双双换成柠檬与辛辣黑麦后，整杯四等分变得更饱满深沉，药草、樱桃核与胡椒木香完美制衡。",["各 22.5ml 黑麦威士忌","绿查特酒","黑樱桃利口酒（Maraschino）","鲜榨柠檬汁（四等分 1:1:1:1）"],"Shake（四种等量材料加冰用力摇匀，双重过滤入预冻鸡尾酒杯）。","Phil Ward 以自己姓氏“Ward”玩双关命名，成功把经典金酒《遗言》翻译成威士忌语言。"],"industry-sour":["两瓶酒吧圈最狂野的药草酒直接对撞，被足量青柠和糖浆奇异地调和出冰凉薄荷草本酸甜，喝完一口直通天灵盖。",["绿查特酒（Green Chartreuse） 30ml","Fernet-Branca 30ml","鲜榨青柠汁 30ml","糖浆 30ml"],"Shake（四样等量加冰大力摇匀，双重过滤入预冻鸡尾酒杯）。","因为绿查特和 Fernet 是全球调酒师下班最爱喝的两款“业内握手酒”，合体后顺理成章得名“行业酸”。"],"siesta":["明媚的珊瑚粉色，粉红西柚和少量金巴利联手放大了银龙舌兰的植物清新，微苦微酸、干脆利落到让人一扫午后困意。",["银龙舌兰 45ml","Campari 15ml","鲜榨粉红西柚汁 15ml","鲜榨青柠汁 15ml","糖浆 15ml"],"Shake（全部材料加冰摇匀，双重过滤入预冻鸡尾酒杯，西柚皮或青柠轮装饰）。","纽约调酒师 Katie Stipe 2006 年在 Flatiron Lounge 创作，被誉为现代龙舌兰酸酒里的隐藏明珠。"],"little-italy":["洋蓟利口酒 Cynar 带来独特的焦糖黑茶与草根微苦，把黑麦威士忌和红味美思衬托得格外沉稳有故事感。",["黑麦威士忌 60ml","甜味美思 22.5ml","意大利洋蓟草本利口酒（Cynar） 15ml"],"Stir（加冰搅拌 30 秒，滤入预冻鸡尾酒杯，酒渍黑樱桃装饰）。","Audrey Saunders 向纽约小意大利街区致敬之作，让原本冷门的意大利洋蓟酒 Cynar 彻底走进北美精品吧台。"],"left-hand":["波本、金巴利和甜味美思在无冰鸡尾酒杯里显得极度丝滑，那两滴可可苦精让收尾飘出高级黑巧克力和苦橙皮的绝配香气。",["波本威士忌 45ml","Campari 22.5ml","甜味美思 22.5ml","巧克力 2 滴","可可苦精（Mole Bitters）"],"Stir（加冰搅拌 30 秒，滤入预冻鸡尾酒杯，酒渍黑樱桃装饰）。","盘尼西林作者 Sam Ross 创作的绝妙微调，因为以无冰纯饮出杯并配可可苦精而比常规花花公子更柔滑精致。"],"japanese-slipper":["通透荧光绿得像夏夜霓虹，入口是饱满的日式夕张蜜瓜甜香，随即被鲜柠檬汁和君度橙皮利落切开，俏皮好喝。",["各 30ml 蜜多丽哈密瓜利口酒","君度橙酒","鲜榨柠檬汁（三等分 1:1:1）"],"Shake（三样等量加冰摇匀，滤入预冻鸡尾酒杯，放一颗蜜瓜球或樱桃）。","1984 年墨尔本调酒师为推广日本三得利 Midori 蜜瓜利口酒创作，成为最早进入全球视野的日系风味鸡尾酒之一。"],"midori-sour":["鲜双柠的酸度彻底救活了哈密瓜利口酒的甜，加上气泡水后清爽活泼，是酒吧新手极难踩雷的入门果味长饮。",["蜜多丽哈密瓜利口酒 45ml","伏特加（可选，增强骨架） 15ml","鲜榨青柠汁 15ml","鲜榨柠檬汁 15ml","苏打水加满"],"Build 或 Shake + Top（除苏打水外加冰摇匀倒入满冰高球杯，加满冰镇苏打水，柠檬片与樱桃装饰）。","随着日本三得利 1978 年在纽约 Studio 54 推出蜜多丽利口酒而红遍全球夜场，清爽微醺代表。"],"yuzu-gin-fizz":["日本香柚自带介于橘皮、青柠和白花之间的通透香气，融进雪白细腻的气泡泡沫里，喝起来清雅得像东京初夏阵雨。",["日式金酒 45ml","日本香柚汁（Yuzu） 15ml","鲜柠檬汁 10ml","糖浆 15ml","蛋白（可选） 15ml","苏打水轻补"],"Dry Shake + Top（先无冰干摇蛋白，再加冰摇匀滤入高脚瘦长杯，缓缓补入冰镇苏打水顶起雪白泡沫，柚子皮喷香）。","把经典英式金菲士嫁接上日本柚子与国产植物金酒，如今是东京与上海日式酒吧人气最高的新经典之一。"],"umeshu-sonic":["单纯兑苏打水容易寡淡，单纯兑汤力水又略甜——各兑一半的 Sonic 魔法刚好用一丁点奎宁微苦把梅子的酸甜拉得极其鲜活爽口。",["冰镇日式梅酒 45–60ml","冰镇苏打水 60ml","冰镇汤力水（Sonic = Soda + Tonic 等比对半） 60ml"],"Build（满冰高球杯先倒梅酒，沿杯壁轻倒等量苏打水与汤力水，从底轻提一圈，配鲜青柠角或一片紫苏叶）。","日本调酒界极爱用的“Sonic（Soda + Tonic）”万能长饮公式，在家一分钟就能把超市梅酒喝出居酒屋级高级感。"],"sakura-martini":["清酒柔和的米甜果香驯服了传统干马天尼的凌厉，杯底缓缓舒展的盐渍樱花释出一丝微妙咸鲜与春樱香气，美得像一首俳句。",["日本金酒 45ml","纯米大吟酿清酒 20ml","干味美思（或 5ml 樱花利口酒） 7.5ml","1朵去盐腌渍樱花"],"Stir（金酒、清酒与干味美思加大量硬冰搅拌至极冷晶莹，滤入预冻鸡尾酒杯，杯底沉入一朵洗净盐分的盐渍樱花）。","东京现代调酒师将传统干味美思部分替换为日本清酒，用盐渍樱花取代橄榄，成为最具东方美学的马天尼变体。"],"oolong-highball":["完全零糖零甜腻！炭焙乌龙的岩韵烤茶香与威士忌的橡木麦芽天作之合，强气泡一路冲刷口腔油腻，喝完通体舒畅。",["冰镇威士忌 45ml","冰镇无糖炭焙乌龙茶（或冷泡铁观音） 60ml","冰镇强气泡苏打水 60–90ml"],"Build（满冰高球杯先倒威士忌和冷泡乌龙茶微搅冰透，再贴杯壁缓缓补足苏打水轻提一圈，可选柠檬皮喷香）。","从东京居酒屋“乌龙嗨”演化到中国便利店人手一杯的炭焙乌龙威士忌嗨棒，是中式茶味与烈酒融合最接地气的成功范例。"],"oolong-old-fashioned":["入口像喝下一杯带着琥珀酒劲的冰萃岩茶，炭火焙茶的干香、木桶香草与橙皮精油在舌尖拉出悠长回甘。",["炭焙乌龙 60ml","大红袍茶浸威士忌（室温冷浸约 40–60 分钟滤清防过涩）","冰糖浆或蜂蜜水 7.5ml","橙味苦精或安高天娜苦精 2 滴"],"Stir（加冰搅拌 25 秒，滤入放了大冰球的岩石杯，鲜橙皮拧香擦拭杯口）。","上海、香港、台北众多亚洲 50 佳与精品清吧酒单上的常驻东方古典改编，把中国功夫茶的回甘哲学融进百年古典骨架。"],"jasmine-gin-tonic":["杜松子松香一碰上清雅的茉莉绿茶花香，整杯金汤力像瞬间飘进了江南晚春的茶园，清爽灵动、尾韵留香极久。",["茉莉花茶冷浸金酒（5g 干茉莉花茶泡 200ml 金酒约 30 分钟滤净） 45ml","冰镇汤力水 120ml","1块青柠角或薄黄瓜片"],"Build（满冰高球杯先倒茶浸金酒，缓缓补满冰镇汤力水轻提一圈，挤几滴青柠汁）。","中国酒吧界与家庭调酒圈最受欢迎的“茶叶冷萃”入门实践，只需半小时浸泡就能让基础伦敦干金脱胎换骨。"],"osmanthus-whiskey-sour":["绵密泡沫上飘着点点金桂，一入口就是熟悉的江南糖桂花甜香裹着波本焦糖与明亮柠檬酸，温柔得像把整个秋天捧在手里。",["波本威士忌 50ml","鲜榨柠檬汁 25ml","糖桂花蜂蜜浆（糖桂花与蜂蜜温水化匀） 20ml","蛋白（可选） 15ml"],"Dry Shake（加蛋白先干摇再加冰猛摇，双重过滤入加冰岩石杯，泡沫顶撒几朵干桂花）。","近年来江浙沪与全国中式清吧最受欢迎的秋日节气特调，用中式糖桂花天然呼应波本威士忌的橡木香草甜。"],"lychee-martini":["通透乳白如冰荔枝汁，入口先是饱满清甜的熟荔枝果香，一点点青柠酸收住甜腻，清润优雅、极好入口。",["伏特加 45ml","荔枝利口酒（如 Soho）或 45ml 鲜榨清荔枝汁+10ml糖浆 25ml","干味美思（可选） 10ml","鲜青柠汁 10ml"],"Shake（全部材料加冰摇至极冷，双重过滤入预冻马天尼杯，串一颗去核冰荔枝肉）。","2000 年代起风靡香港、上海、新加坡与欧美现代亚洲餐酒馆的果香人气王，把岭南夏果变成高脚杯里的优雅微醺。"],"caipirinha":["鲜榨甘蔗发酵的卡莎萨带着蓬勃的青草与甘蔗香气，混着现捣青柠皮油和满杯碎冰，粗犷直接、爽快到骨子里。",["巴西卡莎萨甘蔗酒 60ml","1颗鲜青柠切 8 瓣（去中心白芯防苦）","2茶匙白蔗糖（约10–15g）"],"Build（矮胖岩石杯放入青柠瓣与蔗糖，用捣棒有力压出青柠汁与皮油、化开砂糖，填满碎冰，倒入卡莎萨充分上下拌匀）。","巴西无可争议的国饮，名字源于葡萄牙语“乡下小姑娘”，百年来一直是里约海滩和烤肉桌上的绝对主角。"],"rabo-de-galo":["卡莎萨独特的甘蔗清甜野性与红味美思、Cynar 的草根苦甜完美交融，烈感扎实却带着南美独有的热带微甘尾韵。",["卡莎萨 60ml","甜红味美思 20ml","意大利洋蓟苦酒（Cynar） 15ml","2滴安高天娜苦精（可选）"],"Build（预冻岩石杯放冰块，倒入全部材料用吧勺搅匀，鲜橙皮拧香）。","葡萄牙语“Rabo de Galo”直译就是“公鸡的尾巴”（即 Cocktail 的字面意思），1950 年代由圣保罗意大利移民社区带火并入选 IBA 官方名录。"],"pisco-sour":["未过橡木桶的皮斯科保留了鲜葡萄花果清香，顶着厚厚一层云朵蛋白霜，凑近先闻到几滴安高天娜的肉桂丁香，酸甜灵动极了。",["皮斯科（Pisco） 60ml","鲜榨青柠汁 30ml","糖浆 20ml","1颗新鲜蛋白","顶部点 3 滴安高天娜苦精拉花"],"Dry Shake（先无冰干摇 10 秒打发厚实蛋白，再加冰大力摇匀，双重过滤入预冻杯，在雪白泡沫表面滴 3 滴苦精轻划拉花）。","秘鲁甚至设立了全国“皮斯科酸节”，最早由美国移民 Victor Morris 于 1920 年代在利马把威士忌酸改用当地葡萄烈酒而成。"],"chilcano":["就像把莫斯科骡子里的伏特加换成了带葡萄花香的皮斯科，再加上两滴苦精提香，比普通姜汁汽水长饮更有果香层次。",["皮斯科 60ml","鲜榨青柠汁 15ml","安高天娜苦精 2 滴","冰镇姜汁汽水（Ginger Ale） 120ml"],"Build（满冰高球杯倒入皮斯科、青柠汁与苦精，加满冰镇姜汁汽水轻搅，青柠轮装饰）。","在秘鲁街头酒吧，不吃蛋清或想大口畅饮时，当地人点得比 Pisco Sour 还勤快的就是这杯 Chilcano。"],"carajillo":["完全没加一滴奶油，却靠热浓缩与 43 号利口酒猛摇出丝绒般厚厚的焦糖奶泡感，满嘴都是香草柑橘与浓郁意式咖啡香。",["Licor 43 西班牙43号利口酒 50ml","现萃热意式浓缩咖啡 40ml"],"Shake（将热浓缩咖啡与 Licor 43 直接倒进装满大硬冰的摇酒壶猛烈摇匀 12 秒，滤入满冰岩石杯，形成厚实细腻奶油般咖啡泡沫）。","原本是西班牙老派热咖啡加白兰地，传到墨西哥后被改成 Licor 43 加冰摇制，如今是墨西哥城每家餐厅餐后人手一杯的顶流。"],"canchanchara":["天然花蜜把青柠的锐利酸柔化得极其舒服，喝起来比加白糖的代基里更圆润接地气，甚至热喝冷喝都绝妙。",["古巴朗姆（或甘蔗烧酒 Aguardiente） 60ml","鲜榨青柠汁 15ml","天然蜂蜜 15ml","清水 50ml"],"Build（先把蜂蜜、水与青柠汁充分搅匀化开，倒入装满碎冰的陶土杯或岩石杯，加入朗姆上下搅匀，青柠角装饰）。","19 世纪古巴战士在甘蔗地里用土陶杯把朗姆、蜂蜜和青柠搅在一起补充体力，是比代基里和莫吉托还早的古巴祖师爷。"],"ti-punch":["农业朗姆自带惊艳的青草、白胡椒和鲜甘蔗香气，几滴青柠皮油和一丝蔗糖就把它推到极致，极简却极具生命力。",["白色农业朗姆 60ml","1茶匙甘蔗糖浆（约5–7ml）","1片带皮鲜青柠圆片"],"Build（矮杯中放入青柠片与甘蔗糖浆轻压出皮油和几滴汁，倒入农业朗姆搅匀，传统不加冰或只加 1 颗小冰块）。","在马提尼克岛，主人往往只摆出瓶子、糖浆和青柠，让客人按当地俗语 “Chacun prépare sa propre mort（各人自调各人的归宿）” 自行斟酌。"],"el-presidente":["浅浅的琥珀粉橘色像哈瓦那老城的夕阳，白味美思的柑橘花香与古巴朗姆的干爽木调相得益彰，丝滑无比。",["古巴陈年白朗姆 45ml","法国白味美思（Blanc 22.5ml","Chambéry Vermouth）","干橙味库拉索 7.5ml","1小勺优质石榴糖浆（约2.5ml）"],"Stir（全部加冰搅拌 25 秒至剔透冰冷，滤入预冻鸡尾酒杯，橙皮拧香）。","美国禁酒令时期大批酒客飞往哈瓦那避难，这杯献给古巴总统的丝滑朗姆曼哈顿成了当时上流社会的标志。"],"queens-park-swizzle":["视觉上是迷人的红绿分层，凑近先闻到薄荷与安高天娜的肉桂丁香，喝下去是黑糖陈年朗姆与极寒碎冰青柠的双重满足。",["深色陈年朗姆 60ml","鲜榨青柠汁 22.5ml","红糖浆（Demerara Syrup） 22.5ml","8–10片新鲜薄荷叶","安高天娜苦精（顶部浮层） 4–6 滴"],"Swizzle（高球杯底轻压薄荷、糖浆与青柠，加满碎冰与朗姆，用搅拌棒快速搓转至外壁结霜，顶层淋足量红褐色安高天娜苦精分层，插薄荷枝）。","1920 年代诞生于特立尼达首都西班牙港的皇后公园酒店，作家评它为“加勒比最优雅的莫吉托大哥”。"],"coquito":["比传统蛋酒更丝滑讨喜——完全不放鸡蛋，全靠椰浆、炼乳和肉桂肉豆蔻调出浓郁香甜的云朵奶霜口感，喝完满心欢喜。",["朗姆酒 45ml","椰浆 45ml","淡奶 30ml","炼乳 20ml","少许香草精","肉桂粉与现磨肉豆蔻（可冰饮或微温饮）"],"Shake 或提前整瓶搅匀冷藏（加冰大力摇匀滤入矮杯，表面撒少许肉桂粉与肉豆蔻）。","波多黎各圣诞节家家户户冰箱里必冰着一大瓶的“小椰子（Coquito）”，是拉美最温暖的节日分享酒。"],"vesper":["伏特加柔化了金酒的尖锐，利莱白带入极轻一抹柑橘花香，冷冽锋利、后劲惊人。",["伦敦干金 45ml","伏特加 15ml","利莱白（Lillet Blanc，原著用 Kina Lillet） 7.5ml"],"Shake 或 Stir（原著 007 要求摇制至极冷，也可加冰搅拌保留晶莹质感，滤入预冻鸡尾酒杯，一大条鲜柠檬皮拧香）。","詹姆斯·邦德在《皇家赌场》里亲口报出配方，并以他挚爱的双面女郎 Vesper Lynd 命名。"],"martinez":["就像曼哈顿和干马天尼之间的温柔桥梁——甜味美思的草药果干、黑樱桃核坚果香和橙味苦精把金酒包得圆润柔滑。",["老汤姆金酒 45ml","甜味美思 45ml","黑樱桃利口酒（Maraschino） 5ml","橙味苦精 2 滴"],"Stir（加冰搅拌 30 秒，滤入预冻鸡尾酒杯，柠檬皮拧香）。","被公认为干马天尼的直接前身，诞生于 19 世纪后期旧金山湾区的马丁内斯镇。"],"pimms-cup":["琥珀色气泡酒里泡满脆黄瓜、甜草莓和薄荷，Pimm's 本身带着淡淡焦糖柑橘与红茶草药香，像一场喝进嘴里的英式花园午后。",["Pimm's No.1 50ml","冰镇英式柠檬汽水（或姜汁汽水） 150ml","黄瓜条","鲜草莓片","鲜橙片","薄荷枝各适量"],"Build（大高球杯装满冰和各式切好的鲜果黄瓜，倒入 Pimm's No.1，加满冰柠檬汽水轻拌，插薄荷枝）。","每年温布尔登网球公开赛期间能卖出超过三十万杯，堪称英国夏天的液态代名词。"],"gin-fizz":["因为不放冰块、苏打水比例更精炼，每一口都能痛快喝到绵密酸甜的金酒柠檬泡沫，清爽又扎实。",["金酒 45ml","鲜榨柠檬汁 30ml","糖浆 10–15ml","少许冰镇苏打水（约 45–60ml，无冰饮用）"],"Shake + Top（金酒、柠檬汁、糖浆加冰用力摇至起泡冰透，滤入不加冰的瘦长高杯，缓缓补足冰苏打水顶出蓬松白沫，趁气泡鲜活立刻喝）。","19 世纪末风靡美国的 Fizz 气泡家族长兄，和 Tom Collins 最核心的区别就在于“摇匀后无冰直饮、趁嘶嘶作响喝完”。"],"ramos-gin-fizz":["完全喝不到一丝酒味！像一口咬进冰凉蓬松、带着橙花清香的柠檬香草奶油舒芙蕾，是调酒史上最梦幻的口感奇迹。",["金酒 45ml","鲜柠檬汁 15ml","鲜青柠汁 15ml","糖浆 30ml","淡奶油 60ml","1颗蛋白","3滴橙花水","冰镇苏打水补顶"],"Dry Shake（先长时间猛烈干摇再加冰彻底摇匀乳化，滤入无冰高球杯冷藏定型 1 分钟，再极细水流注入苏打水让奶油蛋白泡沫像舒芙蕾一样高出杯口 3 厘米）。","1888 年新奥尔良酒吧老板发明，当年鼎盛时期要雇二十多个“摇酒小工”排成一排接力摇 12 分钟才能满足点单。"],"southside":["翠绿透亮得像薄荷露珠，没有苏打水冲淡，金酒松香、鲜青柠与摇出来的鲜活薄荷油直击味蕾，冷冽利落。",["金酒 60ml","鲜榨青柠汁 22.5ml","糖浆 20ml","6–8片新鲜薄荷叶"],"Shake（全部材料连同薄荷叶加冰大力摇匀，双重精细过滤掉薄荷碎渣入预冻鸡尾酒杯，浮一片完整薄荷叶）。","流传诞生于芝加哥南岸或纽约 21 俱乐部，当年用薄荷和青柠来掩盖禁酒令期间私酿金酒的粗粝感，如今成了夏日清凉神作。"],"new-york-sour":["凑近先闻到红葡萄酒柔和的浆果与单宁气息，喝下去下面冰爽酸甜的威士忌酸混着顶层红酒丝滑交汇，既好看又多了一层单宁深度。",["黑麦或波本威士忌 60ml","鲜榨柠檬汁 22.5ml","糖浆 22.5ml","蛋白（可选） 15ml","果香干红葡萄酒（最后沿勺背浮顶） 15ml"],"Shake + Float（前四样摇匀滤入满冰岩石杯，用吧勺背面贴着酒面将干红葡萄酒缓缓浮在最顶层，形成醒目双色分层）。","1880 年代起源于芝加哥却在纽约大红大紫，只多淋了半盎司红酒，就让普通威士忌酸瞬间有了晚宴高级感。"],"toronto":["Fernet-Branca 的冷峻薄荷药草苦味像给古典鸡尾酒披上一件北国深秋大衣，先辛辣焦糖、后清凉草本回甘。",["黑麦威士忌 60ml","Fernet-Branca 意式草药利口酒 7.5ml","糖浆 7.5ml","安高天娜苦精 2 滴"],"Stir（加冰搅拌 25 秒，滤入预冻鸡尾酒杯或大冰岩石杯，鲜橙皮拧香）。","最早以《Fernet Cocktail》之名出现，因深受多伦多本地酒客追捧而在 1920 年代直接以城市命名。"],"rusty-nail":["石楠花蜂蜜和草本香料把苏格兰威士忌的烟熏麦芽包成一团温暖的琥珀焦糖，越融冰越顺滑醇厚。",["调和苏格兰威士忌 45ml","杜林标苏威蜂蜜草药利口酒（Drambuie） 25ml"],"Build（大冰块岩石杯直接倒入两款酒顺滑搅拌 15 秒即可，柠檬皮拧香）。","1960 年代被“鼠帮（Rat Pack）”名流喝成时尚符号，虽然名字听着粗犷，其实是苏威里最温柔暖心的一杯。"],"rob-roy":["苏威的麦芽与轻泥煤烟熏取代了黑麦的胡椒辣，和红味美思的果干甜融出更加柔和悠长的英伦绅士风度。",["调和苏格兰威士忌 60ml","甜味美思 25–30ml","安高天娜苦精 2 滴"],"Stir（加冰搅拌 30 秒，滤入预冻鸡尾酒杯，酒渍黑樱桃装饰）。","1894 年为庆祝歌剧《罗伯·罗伊》在纽约百老汇首演而生，以苏格兰传奇侠盗命名。"],"blood-and-sand":["鲜榨橙汁和深邃樱桃白兰地神奇地融进苏威的微微烟熏里，酸甜圆润、果香饱满又暗藏老派烟草木香。",["各 22.5ml 调和苏格兰威士忌","樱桃白兰地（Cherry Heering）","甜味美思","鲜榨甜橙汁（最好用血橙）"],"Shake（四样等量加冰摇匀，双重过滤入预冻鸡尾酒杯，鲜橙皮拧香）。","名字取自 1922 年经典斗牛士默片《碧血黄沙（Blood and Sand）》，是极少数完美融合鲜橙汁与苏威的历史名作。"],"godfather":["香甜浓醇的烤杏仁饼香气直接融进威士忌橡木暖感里，甜润厚重、喝一口像披上西西里冬夜大衣。",["苏格兰威士忌（或波本） 45ml","意大利杏仁利口酒（Amaretto） 20–25ml"],"Build（满大冰岩石杯直接倒入两款酒轻轻搅匀 15 秒即可）。","据说因影帝马龙·白兰度偏爱这款酒，借 1972 年史诗电影《教父》之名火遍全球吧台。"],"whiskey-smash":["就像把薄荷朱利普和威士忌酸合二为一——既有新鲜薄荷的透心凉，又有鲜柠檬皮油的明亮脆爽，波本瞬间变得无比轻快。",["波本威士忌 60ml","3块鲜黄柠檬角","6–8片新鲜薄荷叶","糖浆 22.5ml"],"Shake（摇壶内把柠檬角与糖浆用力捣出果汁与皮油，放薄荷叶轻压，加波本与冰大力摇匀，双重过滤入满碎冰岩石杯，插大枝薄荷）。","由鸡尾酒祖师 Jerry Thomas 创出、纽约教父 Dale DeGroff 在 1980 年代重新定义比例的夏日波本救星。"],"brandy-alexander":["喝起来就像一杯带着干邑果干暖香的冰镇丝滑热可可奶昔，现磨肉豆蔻在鼻尖轻轻收住甜腻，幸福感爆棚。",["干邑 30ml","棕色可可利口酒（Crème de Cacao） 30ml","淡奶油 30ml"],"Shake（三样等量加冰大力摇至丝滑冰凉，双重过滤入预冻鸡尾酒杯，表面现磨新鲜肉豆蔻）。","披头士主唱约翰·列侬最爱的“成人版巧克力奶昔”，原本用金酒调制，换成干邑后彻底登上经典殿堂。"],"between-the-sheets":["白朗姆的甘蔗轻盈感切进干邑和君度的浓郁橙香里，让整杯酒比原版侧车更挑逗、后劲也更扎实。",["干邑 30ml","白朗姆 30ml","君度橙酒 30ml","鲜榨柠檬汁 20ml"],"Shake（全部材料加冰大力摇匀，双重过滤入预冻鸡尾酒杯，柠檬皮喷香）。","1930 年代巴黎名店 Harry's New York Bar 在侧车基础上加进白朗姆，取了个大胆俏皮的名字成为夜宵传奇。"],"stinger":["像吃下一颗浸过高级干邑的冰镇薄荷黑巧夹心——入口极度清凉顺滑，咽下去才感觉到白兰地扎实的暖意。",["干邑（VSOP） 50ml","白色薄荷利口酒（White Crème de Menthe） 20ml"],"Stir（或加碎冰短摇，滤入装满碎冰的岩石杯或预冻鸡尾酒杯，薄荷叶点缀）。","19 世纪末纽约范德比尔特家族晚宴最爱的餐后消食酒，也是爵士黄金年代电影里的常客。"],"champs-elysees":["用法国修道院绿查特酒替代橙酒后，干邑的果干圆润与百草香料碰撞出惊人华贵感，每喝一口都像漫步巴黎秋夜林荫道。",["干邑（VSOP） 45ml","绿查特酒（Green Chartreuse） 15ml","鲜榨柠檬汁 22.5ml","糖浆 15ml","安高天娜苦精 2 滴"],"Shake（全部材料加冰大力摇匀，双重过滤入预冻鸡尾酒杯，柠檬皮拧香）。","以巴黎最著名的香榭丽舍大道命名，集合了法国两大国宝级名酒——干邑与修道院查特酒。"],"kir-royale":["深红宝石色的黑加仑酱在绵密金色香槟气泡里缓缓漾开，果香馥郁、酸度清脆，毫无沉重感。",["冰镇干型香槟（Champagne） 100ml","法国黑加仑利口酒（Crème de Cassis） 10–15ml"],"Build（预冻香槟笛杯先倒入冰镇黑加仑利口酒，再缓缓贴杯壁注满香槟，无需搅拌自然融合）。","原版 Kir 用勃艮第干白葡萄酒配黑加仑酒，以第戎市长 Félix Kir 命名；把干白升级为香槟后即成“皇家基尔”。"],"mimosa":["明媚温暖的金黄色，像一杯会轻轻冒泡的高级鲜榨橙汁，酒精度低到完全不影响白天的清醒好心情。",["冰镇香槟或干型起泡酒 75ml","冰镇现榨甜橙汁（经典 1:1） 75ml"],"Build（香槟笛杯先倒冰透鲜榨橙汁，再缓缓注入冰起泡酒轻轻提一下，鲜橙皮卷点缀）。","1925 年巴黎丽兹酒店调酒师 Frank Meier 创作，因色泽像盛开的黄色含羞草花而得名，至今是全球 Brunch 桌的半壁江山。"],"bicicletta":["干白葡萄酒清脆的青苹果酸度直接拉低甜度，让金巴利的红西柚苦韵显得格外轻快透明，喝完毫无负担。",["冰镇清爽干白葡萄酒（如灰皮诺 Pinot Grigio） 90ml","Campari 45ml","冰镇苏打水 30ml"],"Build（满冰大肚红酒杯依次倒入干白葡萄酒、金巴利与苏打水轻拌，插鲜橙片）。","意大利小镇老人们下午喝完两杯骑着自行车晃晃悠悠回家的趣闻，给这杯干爽开胃酒留下了“自行车”的昵称。"],"cuba-libre":["别以为只是普通朗姆兑可乐！那半颗现挤青柠才是灵魂——它瞬间把可乐里的焦糖香料激活，变得清亮又解渴。",["白朗姆或金朗姆 50ml","鲜榨青柠汁（半颗青柠挤汁丢入） 10ml","冰镇可乐 120ml"],"Build（满冰高球杯挤入半颗鲜青柠汁并投入青柠角，倒入朗姆酒，加满冰镇可乐轻提一圈）。","1900 年古巴独立后，哈瓦那酒吧里有人用美式可乐兑古巴朗姆举杯高喊“Por Cuba Libre（为了自由古巴）”，经典就此传遍世界。"],"hot-buttered-rum":["融化的淡黄油给滚烫的黑朗姆包上一层不可思议的焦糖太妃丝绸膜，满口肉桂豆蔻暖香，喝完整个人像坐进壁炉毛毯里。",["陈年黑朗姆 50ml","1汤匙香料红糖黄油糊（无盐软化黄油+黑糖+肉桂+丁香+肉豆蔻+香草提前拌匀）","滚烫热水 120ml"],"Build（温热的马克杯放入一勺香料黄油糊与黑朗姆，冲入滚烫热水充分搅融，表面现磨肉豆蔻，插肉桂棒）。","早在 17 世纪北美严冬就已盛行的御寒老方子，是比热托迪更丰润浓郁的冬夜抱炉暖饮。"],"yuzu-shiso-fizz":["新鲜紫苏叶特有的东方辛凉草本香缠绕着通透香柚酸甜，气泡一冲，比含酒精的高球还要清新解腻。",["日本香柚汁（或鲜柚子+青柠混合） 20ml","4–5片新鲜绿紫苏叶","蜂蜜水（1:1） 15ml","冰镇苏打水 120ml"],"Shake + Top（紫苏叶轻拍与柚子汁、蜂蜜水加冰短摇滤入满冰高球杯，补满苏打水，紫苏叶装饰）。","东京与上海精品鸡尾酒吧最受欢迎的日系零酒精招牌公式之一。"],"oolong-peach-spritz":["炭焙乌龙的淡雅茶韵刚好托住水灵白桃甜香，加一点鲜柠檬和绵密气泡，清甜高级不发腻。",["无糖冷泡乌龙茶 60ml","鲜白桃汁或白桃果泥 40ml","鲜柠檬汁 10ml","冰镇气泡水 90ml"],"Build（大肚红酒杯装满冰，倒入乌龙茶、白桃汁与柠檬汁轻搅，补满冰气泡水，鲜桃片或薄荷点缀）。","用中国冷泡茶的茶单宁模拟葡萄酒骨架，零酒精一样喝出精致餐酒感。"],"smoked-plum-highball":["传统炭熏乌梅天然带着类似泥煤威士忌的柔和烟熏果脯香，一兑强气泡和一小撮海盐，解辣解腻堪称一绝。",["浓郁无过度加糖烟熏乌梅原汁 45ml","鲜榨青柠汁 15ml","1小撮海盐","冰镇强气泡苏打水 120ml"],"Build（满冰高球杯加海盐、乌梅汁与青柠汁微搅，补满冰镇强气泡苏打水，鲜青柠片与几粒干桂花点缀）。","将北京传统桂花酸梅汤按 Highball 逻辑做减糖提酸气泡化改造，堪称中式无酒精嗨棒天花板。"],"osmanthus-ginger-fizz":["老姜气泡带来类似烈酒的温热喉韵冲击，紧接着江南桂花甜香和柠檬酸涌上来，既过瘾又毫无酒精负担。",["桂花糖浆（或糖桂花用少许温水化开） 15ml","鲜榨柠檬汁 20ml","冰镇辛辣姜汁啤酒（无酒精 Ginger Beer） 120ml"],"Build（满冰高球杯倒入桂花糖浆与柠檬汁搅匀，缓缓加满辣姜汁啤酒轻提，干桂花与柠檬角装饰）。","用中式糖桂花柔化辣姜啤酒的尖锐，是不喝酒也能喝出酒感层次的绝佳方案。"],"matcha-coconut-cooler":["翠绿抹茶像水墨画一样在清澈椰子水里晕开，入口先是抹茶微苦清香，尾调泛出椰子水的自然清甜与青柠亮感。",["1茶匙宇治抹茶粉（用30ml温水打匀晾凉）","冰镇 100% 纯椰子水 120ml","鲜青柠汁 10ml","蜂蜜水 10ml"],"Build + Float（满冰高球杯先倒椰子水、青柠汁与蜂蜜水搅匀，再把打匀的浓抹茶液缓缓倒在冰面形成翠绿渐变分层）。","灵感呼应世界冠军抹茶朗姆 Speak Low，去掉酒精与厚重椰浆，换来极致的清透东方茶香。"],"pineapple-rosemary-shrub":["果醋天然发酵的尖锐酸度完美模拟了烈酒的收敛感，混着迷迭香松木清香和鲜菠萝果香，层次堪比正规鸡尾酒。",["菠萝苹果醋糖浆（鲜菠萝汁+苹果醋+少许糖与迷迭香冷浸） 30ml","鲜青柠汁 10ml","冰镇苏打水 120ml"],"Build（满冰高球杯倒入果醋糖浆与青柠汁，加满苏打水轻提，拍醒一枝新鲜迷迭香插杯）。","Shrub（果醋糖浆）原本是 17 世纪欧美保存水果的古法，如今成为全球顶配酒吧制作高级 Mocktail 的核心武器。"],"lychee-rose-sparkler":["清甜多汁的荔枝香裹着极淡一缕优雅玫瑰花韵，鲜柠檬把甜度收得清清爽爽，端在香槟杯里仪式感满分。",["鲜荔枝汁 60ml","鲜榨柠檬汁 15ml","2–3滴食用级玫瑰纯露（千万别多）","冰镇气泡水（或无酒精起泡酒） 100ml"],"Build（预冻香槟杯或红酒杯加冰，倒入荔枝汁、柠檬汁与几滴玫瑰露轻拌，补满气泡水，浮一片可食用玫瑰花瓣或荔枝肉）。","用荔枝与玫瑰的经典法式甜品风味组合打造的无酒精举杯特调，零酒精也能优雅碰杯。"],"no-groni-herbal-tonic":["洋甘菊的微苦花草香呼应龙胆根，青葡萄模拟利莱白，汤力水和西柚皮撑出干净苦韵——而且完全零咖啡因，深夜喝完照样安睡。",["浓冷泡洋甘菊花茶（完全无咖啡因！） 50ml","干爽青葡萄汁 30ml","鲜柠檬汁 10ml","冰镇汤力水 90ml","鲜西柚皮"],"Build（满大冰岩石杯倒入洋甘菊茶、葡萄汁与柠檬汁搅匀，补冰镇汤力水，用力朝杯面拧鲜西柚皮油后投入）。","专门补齐深夜零酒精且零咖啡因微苦赛道的现代草本特调，是 White Negroni 的无酒精深夜伴侣。"]};
+
+function drawInfoRadar(cv, scores) {
+      if (!cv) return;
+      const dpr = window.devicePixelRatio || 1;
+      const W = 136, H = 102;
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+      const ctx = cv.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      const cx = W / 2, cy = H / 2 + 2;
+      const maxR = 34;
+      const labels = ['甜', '酸', '苦', '烈', '爽'];
+      const ang = i => -Math.PI / 2 + (i * Math.PI * 2) / 5;
+
+      for (const lv of [1, 3, 5]) {
+        const r = (lv / 5) * maxR;
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const x = cx + Math.cos(ang(i)) * r, y = cy + Math.sin(ang(i)) * r;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = lv === 5 ? 'rgba(201,171,120,0.45)' : 'rgba(201,171,120,0.18)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(ang(i)) * maxR, cy + Math.sin(ang(i)) * maxR);
+        ctx.strokeStyle = 'rgba(201,171,120,0.22)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const val = Math.max(0.35, Math.min(5, scores[i] || 0));
+        const r = (val / 5) * maxR;
+        const x = cx + Math.cos(ang(i)) * r, y = cy + Math.sin(ang(i)) * r;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(224, 174, 84, 0.36)';
+      ctx.fill();
+      ctx.strokeStyle = '#e8bf6a';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      for (let i = 0; i < 5; i++) {
+        const val = Math.max(0.35, Math.min(5, scores[i] || 0));
+        const r = (val / 5) * maxR;
+        const x = cx + Math.cos(ang(i)) * r, y = cy + Math.sin(ang(i)) * r;
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(Math.round(x - 1.5), Math.round(y - 1.5), 3, 3);
+      }
+      ctx.font = '12px "SimSun", "NSimSun", "Songti SC", monospace';
+      ctx.fillStyle = '#dfc189';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const labelR = maxR + 13;
+      for (let i = 0; i < 5; i++) {
+        ctx.fillText(labels[i], cx + Math.cos(ang(i)) * labelR, cy + Math.sin(ang(i)) * labelR);
+      }
+    }
+
+    const ALL_DRINKS = [...B1, ...B2].map(decodeDrink);
+    const DRINK_MAP = {};
+    ALL_DRINKS.forEach(d => { DRINK_MAP[d.id] = d; });
+
+    // Order default list with DECK_PRIORITY first so iconic drinks shine at top
+    const prioMap = {};
+    DECK_PRIORITY.forEach((id, i) => { prioMap[id] = i; });
+    ALL_DRINKS.sort((a, b) => {
+      const pa = (a.id in prioMap) ? prioMap[a.id] : (1000 + (a.batch === 1 ? 0 : 500));
+      const pb = (b.id in prioMap) ? prioMap[b.id] : (1000 + (b.batch === 1 ? 0 : 500));
+      return pa - pb;
+    });
+
+    // Pre-build search blob for instant filtering
+    ALL_DRINKS.forEach(d => {
+      const det = FULL_DETAILS[d.id] || ['', [], '', ''];
+      d._search = [
+        d.zh, d.name, d.cat, d.abv, getFlavorTag(d),
+        det[0] || '', (det[1] || []).join(' '), det[2] || '',
+        d.ings.map(x => x.label).join(' ')
+      ].join(' ').toLowerCase();
+    });
+
+    const libState = {
+      group: 'all',     // all | b1 | b2 | mocktail | warm | tasted
+      cat: 'all',
+      query: '',
+      sort: 'default',
+      tastedSet: new Set(),
+      selected: null
+    };
+
+    // Sprite offscreen cache
+    const spriteCache = new Map();
+    function getSpriteCanvas(drink) {
+      let cv = spriteCache.get(drink.id);
+      if (!cv) {
+        cv = document.createElement('canvas');
+        cv.width = DW; cv.height = DH;
+        const ctx = cv.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        drawDrink72(ctx, drink, 0.7, { fill: 1, showGarnish: true, showIce: true });
+        spriteCache.set(drink.id, cv);
+      }
+      return cv;
+    }
+
+    // IntersectionObserver for instant zero-jank grid rendering
+    const obs = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const cv = entry.target;
+        const id = cv.dataset.id;
+        if (cv.dataset.drawn) { obs.unobserve(cv); continue; }
+        const d = DRINK_MAP[id];
+        if (d) {
+          const ctx = cv.getContext('2d');
+          ctx.imageSmoothingEnabled = false;
+          ctx.clearRect(0, 0, DW, DH);
+          ctx.drawImage(getSpriteCanvas(d), 0, 0);
+          cv.dataset.drawn = '1';
+        }
+        obs.unobserve(cv);
+      }
+    }, { root: document.getElementById('grid-wrap'), rootMargin: '120px' });
+
+    function buildCategories() {
+      const counts = {};
+      ALL_DRINKS.forEach(d => { counts[d.cat] = (counts[d.cat] || 0) + 1; });
+      const cats = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+      const strip = document.getElementById('cat-strip');
+      strip.innerHTML = `<button class="cat-pill active" data-cat="all">全部分类</button>` +
+        cats.map(c => `<button class="cat-pill" data-cat="${c}">${c} (${counts[c]})</button>`).join('');
+      strip.querySelectorAll('.cat-pill').forEach(btn => {
+        btn.onclick = () => {
+          libState.cat = btn.dataset.cat;
+          strip.querySelectorAll('.cat-pill').forEach(b => b.classList.toggle('active', b === btn));
+          renderGrid();
+        };
+      });
+    }
+
+    function updateTastedUI() {
+      document.getElementById('tasted-num').textContent = libState.tastedSet.size;
+      const pill = document.getElementById('tasted-pill');
+      pill.classList.toggle('active', libState.group === 'tasted');
+    }
+
+    function getFilteredDrinks() {
+      const q = libState.query.trim().toLowerCase();
+      let list = ALL_DRINKS.filter(d => {
+        if (libState.group === 'b1' && d.batch !== 1) return false;
+        if (libState.group === 'b2' && d.batch !== 2) return false;
+        if (libState.group === 'mocktail' && !d.mocktail) return false;
+        if (libState.group === 'warm' && !d.warm) return false;
+        if (libState.group === 'tasted' && !libState.tastedSet.has(d.id)) return false;
+        if (libState.cat !== 'all' && d.cat !== libState.cat) return false;
+        if (q && !d._search.includes(q)) return false;
+        return true;
+      });
+      if (libState.sort === 'abv_asc') list = list.slice().sort((a, b) => (a.mocktail ? -1 : a.s5[3]) - (b.mocktail ? -1 : b.s5[3]));
+      else if (libState.sort === 'abv_desc') list = list.slice().sort((a, b) => (b.mocktail ? -1 : b.s5[3]) - (a.mocktail ? -1 : a.s5[3]));
+      else if (libState.sort === 'refresh') list = list.slice().sort((a, b) => b.s5[4] - a.s5[4]);
+      else if (libState.sort === 'sweet') list = list.slice().sort((a, b) => b.s5[0] - a.s5[0]);
+      else if (libState.sort === 'bitter') list = list.slice().sort((a, b) => b.s5[2] - a.s5[2]);
+      return list;
+    }
+
+    function renderGrid() {
+      obs.disconnect();
+      const list = getFilteredDrinks();
+      const grid = document.getElementById('grid');
+      const empty = document.getElementById('empty-state');
+      document.getElementById('result-count').textContent = `共 ${list.length} 款`;
+
+      if (!list.length) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      const frag = document.createDocumentFragment();
+      for (const d of list) {
+        const tasted = libState.tastedSet.has(d.id);
+        const card = document.createElement('div');
+        card.className = 'card' + (tasted ? ' tasted' : '');
+        let badgeHtml = '';
+        if (d.mocktail) badgeHtml = '<span class="badge-tl zero">0%</span>';
+        else if (d.warm) badgeHtml = '<span class="badge-tl warm">暖饮</span>';
+        else if (d.batch === 2) badgeHtml = '<span class="badge-tl">名店</span>';
+
+        const starHtml = tasted ? '<span class="badge-star" title="已品尝">★</span>' : '';
+        card.innerHTML = `${badgeHtml}${starHtml}
+          <div class="drink-cv-box"><canvas class="pix drink-cv" width="${DW}" height="${DH}" data-id="${d.id}"></canvas></div>
+          <div class="card-zh" title="${d.zh}">${d.zh}</div>
+          <div class="card-tag">${getFlavorTag(d)}</div>`;
+        card.onclick = () => openDetail(d);
+        const cv = card.querySelector('canvas');
+        obs.observe(cv);
+        frag.appendChild(card);
+      }
+      grid.innerHTML = '';
+      grid.appendChild(frag);
+      document.getElementById('grid-wrap').scrollTop = 0;
+    }
+
+    function openDetail(d) {
+      libState.selected = d;
+      const det = FULL_DETAILS[d.id] || [d.img, d.ings.map(x => x.label), '', ''];
+      const sp = document.getElementById('m-sprite');
+      const spCtx = sp.getContext('2d');
+      spCtx.imageSmoothingEnabled = false;
+      spCtx.clearRect(0, 0, DW, DH);
+      spCtx.drawImage(getSpriteCanvas(d), 0, 0);
+
+      document.getElementById('m-zh').textContent = d.zh;
+      document.getElementById('m-en').textContent = d.name;
+
+      const meta = [
+        `<span class="meta-tag">${d.cat}</span>`,
+        `<span class="meta-tag">${d.batch === 1 ? '经典基石' : '大赛 / 名店'}</span>`,
+        `<span class="meta-tag">酒精度 · ${d.abv}</span>`
+      ];
+      if (libState.tastedSet.has(d.id)) meta.push('<span class="meta-tag gold">★ 已品尝</span>');
+      document.getElementById('m-meta').innerHTML = meta.join('');
+
+      drawInfoRadar(document.getElementById('m-radar'), d.s5);
+      const lbls = ['甜', '酸', '苦', '烈', '爽'];
+      document.getElementById('m-scores').innerHTML = lbls.map((lb, i) =>
+        `<div class="score-cell"><div class="score-lbl">${lb}</div><div class="score-val">${d.s5[i]}</div></div>`
+      ).join('');
+
+      document.getElementById('m-img').textContent = det[0] || d.img;
+      const ings = (det[1] && det[1].length) ? det[1] : d.ings.map(x => x.label);
+      document.getElementById('m-ings').innerHTML = ings.map(t => `<span class="ing-pill">${t}</span>`).join('');
+      document.getElementById('m-method').textContent = det[2] || '按标准调酒工艺冷滤或直调入杯。';
+      document.getElementById('m-story').textContent = det[3] || '经典酒吧酒单收录款。';
+      document.getElementById('m-body').scrollTop = 0;
+      document.getElementById('modal-bg').classList.remove('hidden');
+    }
+
+    function closeDetail() {
+      libState.selected = null;
+      document.getElementById('modal-bg').classList.add('hidden');
+    }
+
+    // Wire events
+    document.getElementById('group-row').querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        libState.group = btn.dataset.grp;
+        document.getElementById('group-row').querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        updateTastedUI();
+        renderGrid();
+      };
+    });
+
+    document.getElementById('tasted-pill').onclick = () => {
+      if (libState.group === 'tasted') {
+        libState.group = 'all';
+        document.getElementById('group-row').querySelector('[data-grp="all"]').classList.add('active');
+      } else {
+        libState.group = 'tasted';
+        document.getElementById('group-row').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      }
+      updateTastedUI();
+      renderGrid();
+    };
+
+    const searchInput = document.getElementById('search-input');
+    const searchClear = document.getElementById('search-clear');
+    searchInput.addEventListener('input', () => {
+      libState.query = searchInput.value;
+      searchClear.classList.toggle('hidden', !libState.query);
+      renderGrid();
+    });
+    searchClear.onclick = () => {
+      searchInput.value = '';
+      libState.query = '';
+      searchClear.classList.add('hidden');
+      renderGrid();
+      searchInput.focus();
+    };
+
+    document.getElementById('sort-sel').addEventListener('change', e => {
+      libState.sort = e.target.value;
+      renderGrid();
+    });
+
+    document.getElementById('m-close').onclick = closeDetail;
+    document.getElementById('m-back').onclick = closeDetail;
+    document.getElementById('modal-bg').addEventListener('click', e => {
+      if (e.target.id === 'modal-bg') closeDetail();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (libState.selected) closeDetail();
+        else if (window.pywebview && window.pywebview.api && window.pywebview.api.close_library) {
+          window.pywebview.api.close_library();
+        }
+      }
+    });
+
+    document.getElementById('m-order').onclick = () => {
+      if (!libState.selected) return;
+      const id = libState.selected.id;
+      closeDetail();
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.order_drink) {
+        window.pywebview.api.order_drink(id);
+      }
+    };
+
+    // Called from Python when tasted list updates
+    window.setTastedIds = function(ids) {
+      libState.tastedSet = new Set(Array.isArray(ids) ? ids : []);
+      updateTastedUI();
+      renderGrid();
+    };
+
+    function syncTastedFromHost() {
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.get_tasted) {
+        window.pywebview.api.get_tasted().then(ids => window.setTastedIds(ids)).catch(() => {});
+      }
+    }
+
+    window.addEventListener('pywebviewready', syncTastedFromHost);
+
+    buildCategories();
+    updateTastedUI();
+    renderGrid();
+    syncTastedFromHost();
+  </script>
+</body>
+</html>

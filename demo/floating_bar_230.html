@@ -3280,6 +3280,9 @@
 
     function finishDrinkCycle() {
       const d = state.drink;
+      if (d && window.pywebview && window.pywebview.api && window.pywebview.api.record_tasted) {
+        try { window.pywebview.api.record_tasted(d.id); } catch (_) {}
+      }
       if (d && !d.mocktail) {
         state.drunkCount += 1;
         if (state.drunkCount >= 5) { triggerBlackout(); return; }
@@ -3293,6 +3296,24 @@
       state.autoFlipSec = 0;
       renderDialogueUI();
       updateGuide();
+    }
+
+    function orderDrinkFromLibrary(drinkId) {
+      const d = DRINK_MAP[drinkId];
+      if (!d) return false;
+      const dm = document.getElementById('desk-menu');
+      if (dm) dm.classList.add('hidden');
+      document.getElementById('info-modal').classList.add('hidden');
+      document.getElementById('whisper').classList.add('hidden');
+      const idx = DECK.findIndex(x => x.id === d.id);
+      if (idx >= 0) state.deckIdx = idx;
+      state.menuOpen = true;
+      state.tableY = 27;
+      state.bartenderSlide = 0;
+      state.idlePropSlide = 1;
+      playSfx('tap');
+      beginCrafting(d);
+      return true;
     }
 
     function triggerBlackout() {
