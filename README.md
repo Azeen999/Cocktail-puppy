@@ -1,4 +1,4 @@
-# 🍸 调酒小狗（Cocktail-Puppy v3.2）—— 1,605 款品控级私人调酒师 Skill & Windows 230×230 像素桌面浮窗
+# 🍸 调酒小狗（PuppyBar v3.2）—— 1,605 款品控级私人调酒师 Skill & Windows 230×230 像素桌面浮窗
 
 <p align="center">
   <img src="assets/puppy_bar_logo.jpg" alt="Puppy Cocktail Bar Logo" width="240" />
